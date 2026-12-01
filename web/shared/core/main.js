@@ -7,7 +7,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const painelFundoLateral = document.getElementById("painel-fundo-lateral");
   const barraLateral = document.getElementById("barra-lateral");
   const botaoTema = document.getElementById("botao-tema");
-  const menuMovel = window.matchMedia('(max-width: 768px)');
+  const menuMovel = window.matchMedia('(max-width: 768px), (orientation: landscape) and (max-height: 540px) and (pointer: coarse)');
   const conteudo = document.getElementById('area-conteudo');
   const cabecalho = document.querySelector('.cabecalho-topo');
   // Native dialog commands with a progressive fallback for other browsers.

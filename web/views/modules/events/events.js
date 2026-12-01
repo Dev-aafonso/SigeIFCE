@@ -4,6 +4,7 @@ import {
   buildEventPayload,
 } from "../../../shared/core/event-validation.mjs";
 import { renderEventSuggestions, bindEventLookup, bindEventSuggestionDismissal } from "../../../shared/core/event-suggestions.mjs";
+import { placeholderForFile, safeCoverUrl, showProgressiveCover } from "../../../shared/core/progressive-cover.mjs";
 
 (() => {
   const PAGE_SIZE = 20;
@@ -51,6 +52,7 @@ import { renderEventSuggestions, bindEventLookup, bindEventSuggestionDismissal }
   const registeredActionIds = new Set();
   let registeredActionOwner = null;
   const coverPreviewUrls = new WeakMap();
+  const pendingCoverImports = new WeakMap();
 
   const byId = (id) => document.getElementById(id);
 
@@ -270,6 +272,8 @@ import { renderEventSuggestions, bindEventLookup, bindEventSuggestionDismissal }
     if (validation) throw new Error(validation);
     const data = new FormData();
     data.append("cover", file);
+    const placeholder = await placeholderForFile(file);
+    if (placeholder) data.append("placeholder", placeholder);
     await api(`${EVENTS_API}/${encodeURIComponent(eventId)}/cover`, { method: "POST", body: data });
   }
 
@@ -692,6 +696,7 @@ import { renderEventSuggestions, bindEventLookup, bindEventSuggestionDismissal }
 
   function resetCreateWizard() {
     const form = byId("form-criar-evento");
+    pendingCoverImports.get(form)?.abort();
     form.reset();
     byId("acoes-rascunho-evento").replaceChildren();
     draftActionSequence = 0;
@@ -710,11 +715,109 @@ import { renderEventSuggestions, bindEventLookup, bindEventSuggestionDismissal }
 
   function validateCoverImage(file) {
     if (!file) return "";
+    if (!file.size) return "Escolha um arquivo de imagem não vazio.";
     if (!ALLOWED_COVER_IMAGE_TYPES.has(file.type))
       return "Escolha uma imagem JPG, PNG ou WebP.";
     if (file.size > MAX_COVER_IMAGE_SIZE)
       return "A imagem deve ter no máximo 5 MB.";
     return "";
+  }
+
+  function stageCoverFile(form, file) {
+    const message = form.querySelector('.erro-imagem-capa');
+    const error = validateCoverImage(file);
+    if (error) {
+      message.textContent = error;
+      return;
+    }
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    form.elements.namedItem('coverImage').files = transfer.files;
+    updateCoverPreview(form);
+  }
+
+  async function importCoverFromUrl(button) {
+    const form = button.form;
+    const input = form.elements.namedItem('coverUrl');
+    const message = form.querySelector('.erro-imagem-capa');
+    const url = /^https?:\/\//i.test(input.value.trim()) && safeCoverUrl(input.value);
+    if (!url) { message.textContent = 'Informe uma URL HTTPS de imagem.'; return; }
+    const request = new AbortController();
+    const timeout = setTimeout(() => request.abort(new DOMException('Tempo limite da importação', 'TimeoutError')), 12_000);
+    pendingCoverImports.get(form)?.abort();
+    pendingCoverImports.set(form, request);
+    button.disabled = true;
+    message.textContent = 'Importando imagem...';
+    try {
+      const response = await fetch(url, {
+        mode: 'cors', credentials: 'omit', redirect: 'error',
+        signal: request.signal,
+      });
+      const type = response.headers.get('Content-Type')?.split(';')[0];
+      if (!response.ok || !response.body || !ALLOWED_COVER_IMAGE_TYPES.has(type) ||
+          Number(response.headers.get('Content-Length')) > MAX_COVER_IMAGE_SIZE) {
+        await response.body?.cancel();
+        throw new Error('Imagem indisponível ou não suportada.');
+      }
+      const reader = response.body.getReader();
+      const chunks = [];
+      let total = 0;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > MAX_COVER_IMAGE_SIZE) {
+          await reader.cancel();
+          throw new Error('Imagem maior que 5 MB.');
+        }
+        chunks.push(value);
+      }
+      const extension = type === 'image/jpeg' ? 'jpg' : type.split('/')[1];
+      if (!request.signal.aborted) stageCoverFile(form, new File(chunks, 'capa-importada.' + extension, { type }));
+    } catch {
+      if (!request.signal.aborted || request.signal.reason?.name === 'TimeoutError') {
+        message.textContent = 'Não foi possível importar a URL. Use um link direto permitido pelo servidor de origem ou envie um arquivo JPG, PNG ou WebP de até 5 MB.';
+      }
+    } finally {
+      clearTimeout(timeout);
+      if (pendingCoverImports.get(form) === request) {
+        pendingCoverImports.delete(form);
+        button.disabled = false;
+      }
+    }
+  }
+
+  function bindCoverInputs(container) {
+    if (!container) return;
+    container.addEventListener('change', event => {
+      if (!event.target.matches('[name="coverImage"]')) return;
+      pendingCoverImports.get(event.target.form)?.abort();
+      updateCoverPreview(event.target.form);
+    });
+    container.addEventListener('click', event => {
+      const button = event.target.closest('[data-cover-import]');
+      if (button) void importCoverFromUrl(button);
+    });
+    container.addEventListener('dragover', event => {
+      const area = event.target.closest('[data-cover-drop]');
+      if (!area || !Array.from(event.dataTransfer.types).includes('Files')) return;
+      event.preventDefault();
+      area.classList.add('recebendo-capa');
+    });
+    container.addEventListener('dragleave', event => {
+      const area = event.target.closest('[data-cover-drop]');
+      if (area && !area.contains(event.relatedTarget)) area.classList.remove('recebendo-capa');
+    });
+    container.addEventListener('drop', event => {
+      const area = event.target.closest('[data-cover-drop]');
+      const file = event.dataTransfer.files[0];
+      if (!area || !file) return;
+      event.preventDefault();
+      area.classList.remove('recebendo-capa');
+      const form = area.closest('form');
+      pendingCoverImports.get(form)?.abort();
+      stageCoverFile(form, file);
+    });
   }
 
   function updateCoverPreview(
@@ -737,7 +840,7 @@ import { renderEventSuggestions, bindEventLookup, bindEventSuggestionDismissal }
     message.textContent = validationMessage;
     if (validationMessage) {
       preview.hidden = true;
-      image.removeAttribute("src");
+      showProgressiveCover(preview, '');
       return;
     }
 
@@ -750,18 +853,26 @@ import { renderEventSuggestions, bindEventLookup, bindEventSuggestionDismissal }
       }
       url = localPreview.url;
     }
-    image.onerror = () => {
-      if (image.src !== url) return;
-      preview.hidden = true;
-      message.textContent = "Não foi possível carregar a prévia desta imagem.";
-    };
     if (!url) {
-      image.removeAttribute("src");
+      showProgressiveCover(preview, '');
       preview.hidden = true;
       return;
     }
-    image.src = url;
     preview.hidden = false;
+    if (file) {
+      showProgressiveCover(preview, '');
+      void placeholderForFile(file).then(placeholder => {
+        if (coverPreviewUrls.get(image)?.url !== url) return;
+        if (!placeholder) {
+          preview.hidden = true;
+          message.textContent = 'Não foi possível carregar a prévia desta imagem.';
+          return;
+        }
+        showProgressiveCover(preview, url, placeholder);
+      });
+      return;
+    }
+    showProgressiveCover(preview, url, form.dataset.currentCoverPlaceholder);
   }
 
   function eventImageUrl(event) {
@@ -782,14 +893,7 @@ import { renderEventSuggestions, bindEventLookup, bindEventSuggestionDismissal }
     const value = candidates.find(
       (candidate) => typeof candidate === "string" && candidate.trim(),
     );
-    if (!value) return "";
-
-    try {
-      const url = new URL(value.trim(), window.location.origin);
-      return ["http:", "https:"].includes(url.protocol) ? url.href : "";
-    } catch {
-      return "";
-    }
+    return safeCoverUrl(value);
   }
 
   function openEventDetails(eventId, trigger) {
@@ -807,24 +911,13 @@ import { renderEventSuggestions, bindEventLookup, bindEventSuggestionDismissal }
     const event = currentPublicEvents[eventIndex];
     const dialog = byId("dialog-detalhes-evento");
     const cover = dialog.querySelector(".capa-modal-evento");
-    const image = byId("imagem-modal-evento");
     const content = byId("conteudo-modal-detalhes-evento");
     const category = eventCategory(event);
     const imageUrl = eventImageUrl(event);
 
     cover.className = `capa-modal-evento capa-evento--${(eventIndex % 6) + 1}`;
     byId("categoria-modal-evento").textContent = category;
-    image.hidden = true;
-    image.removeAttribute("src");
-    image.onerror = () => {
-      if (image.src !== imageUrl) return;
-      image.hidden = true;
-      image.removeAttribute("src");
-    };
-    if (imageUrl) {
-      image.src = imageUrl;
-      image.hidden = false;
-    }
+    showProgressiveCover(cover.querySelector('.blur-load'), imageUrl, event.coverPlaceholder || event.coverPlaceholderUrl);
 
     content.replaceChildren();
     const heading = document.createElement("header");
@@ -918,12 +1011,15 @@ import { renderEventSuggestions, bindEventLookup, bindEventSuggestionDismissal }
     if (event.status === "CANCELADO") cover.classList.add("capa-evento-cancelado");
     const coverUrl = eventImageUrl(event);
     if (coverUrl) {
+      const frame = document.createElement('span');
+      frame.className = 'blur-load';
       const coverImage = document.createElement("img");
-      coverImage.src = coverUrl;
       coverImage.alt = "";
       coverImage.loading = "lazy";
-      coverImage.onerror = () => coverImage.remove();
-      cover.append(coverImage);
+      coverImage.decoding = "async";
+      frame.append(coverImage);
+      cover.append(frame);
+      showProgressiveCover(frame, coverUrl, event.coverPlaceholder || event.coverPlaceholderUrl);
     }
     const categoryLabel = document.createElement("figcaption");
     categoryLabel.className = "categoria-evento";
@@ -1188,17 +1284,22 @@ import { renderEventSuggestions, bindEventLookup, bindEventSuggestionDismissal }
                 <label class="campo-evento"><span>Término *</span><input name="endDate" type="datetime-local" required value="${toLocalDateTime(event.endDate)}"></label>
             </div>
             <label class="campo-evento"><span>Local</span><input name="location" maxlength="255" value="${escapeHtml(event.location)}"></label>
-            <label class="campo-evento campo-imagem-evento">
+            <label class="campo-evento campo-imagem-evento" data-cover-drop>
                 <span>Substituir imagem de capa</span>
                 <input name="coverImage" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="ajuda-imagem-capa-edicao">
-                <span id="ajuda-imagem-capa-edicao" class="ajuda-imagem-capa">JPG, PNG ou WebP de até 5 MB. A imagem será salva ao atualizar o evento.</span>
-                <span class="preview-capa-evento" hidden><img alt="Prévia da imagem de capa do evento"></span>
+                <span id="ajuda-imagem-capa-edicao" class="ajuda-imagem-capa">Escolha ou arraste uma imagem JPG, PNG ou WebP de até 5 MB.</span>
+                <span class="preview-capa-evento blur-load" hidden><img alt="Prévia da imagem de capa do evento" decoding="async"></span>
                 <span class="erro-imagem-capa" role="status" aria-live="polite"></span>
             </label>
+            <div class="importacao-capa-evento">
+                <label class="campo-evento"><span>Ou importe a capa por URL</span><input name="coverUrl" type="url" inputmode="url" placeholder="https://"></label>
+                <button type="button" class="botao-secundario" data-cover-import>Usar imagem da URL</button>
+            </div>
             <div class="acoes-formulario-evento">
                 <button class="botao-evento botao-evento-primario" type="submit">Salvar alterações</button>
             </div>`;
     form.dataset.currentCoverUrl = eventImageUrl(event);
+    form.dataset.currentCoverPlaceholder = event.coverPlaceholder || event.coverPlaceholderUrl || '';
     updateCoverPreview(form);
     return form;
   }
@@ -1392,6 +1493,7 @@ import { renderEventSuggestions, bindEventLookup, bindEventSuggestionDismissal }
     button.disabled = true;
     const wizardError = byId("erro-wizard-evento");
     try {
+      if (pendingCoverImports.has(form)) throw new Error('Aguarde a importação da capa.');
       const payload = readEventForm(form);
       const actions = readDraftActions(payload);
       const selectedCover = form.elements.namedItem("coverImage").files?.[0];
@@ -1482,6 +1584,7 @@ import { renderEventSuggestions, bindEventLookup, bindEventSuggestionDismissal }
 
   async function saveEventChanges(form) {
     if (!currentManagerEvent) return;
+    if (pendingCoverImports.has(form)) { showMessage('Aguarde a importação da capa.', 'erro'); return; }
     const button = form.querySelector('[type="submit"]');
     const selectedCover = form.elements.namedItem("coverImage").files?.[0];
     const coverValidation = validateCoverImage(selectedCover);
@@ -1786,11 +1889,7 @@ import { renderEventSuggestions, bindEventLookup, bindEventSuggestionDismissal }
     byId("adicionar-acao-rascunho")?.addEventListener("click", () =>
       addDraftAction(byId("form-criar-evento")),
     );
-    byId("form-criar-evento")
-      ?.elements.namedItem("coverImage")
-      ?.addEventListener("change", () =>
-        updateCoverPreview(byId("form-criar-evento")),
-      );
+    bindCoverInputs(byId("form-criar-evento"));
     byId("form-criar-evento")?.addEventListener("submit", busyHandler((event) => {
       event.preventDefault();
       if (createWizardStep !== 3) {
@@ -1843,11 +1942,7 @@ import { renderEventSuggestions, bindEventLookup, bindEventSuggestionDismissal }
       "click",
       onEventsClick,
     );
-    byId("painel-gerenciamento-evento")?.addEventListener("change", (event) => {
-      if (event.target.matches('[name="coverImage"]')) {
-        updateCoverPreview(event.target.form);
-      }
-    });
+    bindCoverInputs(byId("painel-gerenciamento-evento"));
     byId("painel-gerenciamento-evento")?.addEventListener("submit", (event) => {
       const form = event.target;
       if (!(form instanceof HTMLFormElement)) return;

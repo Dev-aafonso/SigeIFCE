@@ -246,3 +246,27 @@ dialog.modal-perfil {
   opacity: 0.65;
   cursor: wait;
 }
+.campo-senha-conta {
+  position: relative;
+}
+
+.formulario-conta .campo-senha-conta input {
+  padding-inline-end: 3rem;
+}
+
+.botao-olho-conta {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--ativo-texto);
+  cursor: pointer;
+}
+
+.botao-olho-conta:not([aria-pressed="true"]) .traco-olho-conta {
+  display: none;
+}

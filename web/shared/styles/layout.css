@@ -548,7 +548,7 @@ dialog.modal-perfil[open]::backdrop {
   border-top: 1px solid var(--cor-divisor);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (orientation: landscape) and (max-height: 540px) and (pointer: coarse) {
   .barra-lateral {
     position: fixed;
     top: 0;
@@ -569,6 +569,22 @@ dialog.modal-perfil[open]::backdrop {
   .barra-lateral.recolhida {
     width: var(--largura-barra-lateral) !important;
     transform: translateX(-100%);
+  }
+
+  body.menu-lateral-aberto .cabecalho-topo {
+    z-index: auto;
+  }
+
+  body.menu-lateral-aberto #alternador-barra-lateral {
+    position: fixed;
+    top: max(0.5rem, env(safe-area-inset-top));
+    left: max(0.5rem, env(safe-area-inset-left));
+    z-index: 1002;
+    background: var(--fundo-barra-lateral);
+  }
+
+  body.menu-lateral-aberto .topo-barra-lateral {
+    padding-inline-start: max(3.5rem, calc(env(safe-area-inset-left) + 3rem));
   }
 }
 

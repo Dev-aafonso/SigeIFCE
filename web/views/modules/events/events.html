@@ -298,7 +298,7 @@
           <span>Local</span>
           <input name="location" maxlength="255" />
         </label>
-        <label class="campo-evento campo-imagem-evento">
+        <label class="campo-evento campo-imagem-evento" data-cover-drop>
           <span>Imagem de capa</span>
           <input
             name="coverImage"
@@ -307,10 +307,10 @@
             aria-describedby="ajuda-imagem-capa"
           />
           <span id="ajuda-imagem-capa" class="ajuda-imagem-capa"
-            >Escolha uma imagem JPG, PNG ou WebP de até 5 MB. Ela será salva com o evento.</span
+            >Escolha ou arraste uma imagem JPG, PNG ou WebP de até 5 MB.</span
           >
-          <span class="preview-capa-evento" hidden>
-            <img alt="Prévia da imagem de capa do evento" />
+          <span class="preview-capa-evento blur-load" hidden>
+            <img alt="Prévia da imagem de capa do evento" decoding="async" />
           </span>
           <span
             class="erro-imagem-capa"
@@ -318,6 +318,10 @@
             aria-live="polite"
           ></span>
         </label>
+        <div class="importacao-capa-evento">
+          <label class="campo-evento"><span>Ou importe a capa por URL</span><input name="coverUrl" type="url" inputmode="url" placeholder="https://"></label>
+          <button type="button" class="botao-secundario" data-cover-import>Usar imagem da URL</button>
+        </div>
       </section>
 
       <section
@@ -474,7 +478,7 @@
   >
     <div class="layout-modal-detalhes-evento">
       <div class="capa-modal-evento capa-evento--1">
-        <img id="imagem-modal-evento" alt="" hidden />
+        <span class="blur-load"><img id="imagem-modal-evento" alt="" loading="lazy" decoding="async" hidden /></span>
         <span id="categoria-modal-evento" class="categoria-evento"></span>
         <button
           class="botao-fechar-detalhes-evento"

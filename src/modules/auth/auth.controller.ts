@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  Header,
+  HttpCode,
   Post,
   Req,
   Res,
@@ -9,6 +11,8 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { AuthService } from './auth.service';
+import { PasswordRecoveryService } from './password-recovery.service';
+import { RequestPasswordRecoveryDto, ResetPasswordDto } from './dto/password-recovery.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { Public } from '../../common/decorators/public.decorator';
@@ -19,7 +23,32 @@ const COOKIE_MAX_AGE = 24 * 60 * 60 * 1000;
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly passwordRecovery: PasswordRecoveryService,
+  ) {}
+
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(202)
+  @Post('forgot-password')
+  requestPasswordRecovery(@Body() dto: RequestPasswordRecoveryDto) {
+    return this.passwordRecovery.request(dto.email);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  @Post('reset-password')
+  async resetPassword(@Body() dto: ResetPasswordDto, @Res({ passthrough: true }) response: Response) {
+    const result = await this.passwordRecovery.reset(dto);
+    response.clearCookie(COOKIE_NAME, {
+      httpOnly: true, sameSite: 'lax', secure: this.isSecureCookie(), path: '/',
+    });
+    return result;
+  }
 
   @Public()
   @Throttle({ default: { limit: 5, ttl: 60000 } })

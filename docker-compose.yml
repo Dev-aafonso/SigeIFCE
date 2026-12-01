@@ -39,6 +39,8 @@ services:
       SIGE_MANAGER_CODE: "${SIGE_MANAGER_CODE:-}"
       MOCK_MODE: "${MOCK_MODE:-false}"
       APP_URL: "${APP_URL:?Defina APP_URL HTTPS publico no arquivo .env}"
+      RESEND_API_KEY: "${RESEND_API_KEY:-}"
+      PASSWORD_RESET_FROM: "${PASSWORD_RESET_FROM:-}"
       CORS_ORIGINS: "${CORS_ORIGINS:?Defina CORS_ORIGINS seguro no arquivo .env}"
       IFCE_CAMPUS_NAME: "${IFCE_CAMPUS_NAME:-Instituto Federal do Ceara - Campus Cedro}"
       IFCE_LOGO_PATH: "${IFCE_LOGO_PATH:-assets/ifce-logo-horizontal.png}"

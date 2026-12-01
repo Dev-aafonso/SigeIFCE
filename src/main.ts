@@ -30,12 +30,13 @@ async function bootstrap() {
         objectSrc: ["'none'"],
         frameAncestors: ["'self'"],
         formAction: ["'self'"],
-        scriptSrc: ["'self'",  'https://cdn.jsdelivr.net', 'https://unpkg.com'],
+        scriptSrc: ["'self'", "'wasm-unsafe-eval'", 'https://cdn.jsdelivr.net', 'https://unpkg.com', 'https://vlibras.gov.br', 'https://www.vlibras.gov.br'],
         scriptSrcAttr: ["'none'"],
-        styleSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://unpkg.com', 'https://fonts.googleapis.com'],
-        imgSrc: ["'self'", 'data:', 'blob:'],
-        fontSrc: ["'self'", 'data:', 'https://cdn.jsdelivr.net', 'https://fonts.gstatic.com'],
-        connectSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://unpkg.com', 'https://fonts.googleapis.com', 'https://vlibras.gov.br', 'https://www.vlibras.gov.br'],
+        imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+        fontSrc: ["'self'", 'data:', 'https://cdn.jsdelivr.net', 'https://fonts.gstatic.com', 'https://vlibras.gov.br', 'https://www.vlibras.gov.br'],
+        connectSrc: ["'self'", 'https:'],
+        workerSrc: ["'self'", 'blob:'],
         upgradeInsecureRequests: process.env.NODE_ENV === 'production' ? [] : null,
       },
     },
@@ -126,6 +127,10 @@ async function bootstrap() {
   expressApp.get(['/entrar', '/cadastro', '/escolher-perfil', '/painel', '/eventos', '/inscricoes', '/participantes', '/certificados', '/relatorios', '/usuarios', '/configuracoes'], sendIndex);
   expressApp.get('/validar-certificado', (_request: Request, response: Response) => {
     response.sendFile(join(process.cwd(), 'web', 'certificate-validation.html'));
+  });
+  expressApp.get('/recuperar-senha', (_request: Request, response: Response) => {
+    response.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+    response.sendFile(join(process.cwd(), 'web', 'password-recovery.html'));
   });
 
   // Endpoint publico de liveness para o Render, sem expor detalhes internos.

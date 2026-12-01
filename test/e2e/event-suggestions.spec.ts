@@ -126,7 +126,7 @@ test('capas de eventos preenchem minicards e diálogos sem depender da dimensão
     const dialogHeights = new Set<number>();
     for (const { id, width, height } of covers) {
       const card = page.locator('.cartao-evento-publico').filter({ hasText: 'Evento com capa ' + id });
-      const cardImage = card.locator('.capa-evento > img');
+      const cardImage = card.locator('.capa-evento .blur-load > img');
       await cardImage.scrollIntoViewIfNeeded();
       const small = await checkCover(cardImage, width, height);
       expect(small).toMatchObject(expectedCrop);
@@ -148,6 +148,90 @@ test('capas de eventos preenchem minicards e diálogos sem depender da dimensão
     expect(cardHeights.size).toBe(1);
     expect(dialogHeights.size).toBe(1);
   }
+});
+
+test('usa a miniatura e o pulso enquanto a capa está pendente e revela a imagem no card e no diálogo', async ({ page }) => {
+  let release!: () => void;
+  const waitForImage = new Promise<void>(resolve => { release = resolve; });
+  const target = {
+    ...events[0],
+    coverImageUrl: '/capa-progressiva-de-teste.png',
+    coverPlaceholderUrl: '/miniatura-progressiva-de-teste.png',
+  };
+  const image = '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><rect width="160" height="90" fill="#176b40"/></svg>';
+  await page.route('**/events/organizer/list?*', route => route.fulfill({
+    json: { data: [target], meta: { page: 1, pages: 1, total: 1 } },
+  }));
+  await page.route('**/miniatura-progressiva-de-teste.png', route => route.fulfill({
+    contentType: 'image/svg+xml', body: image,
+  }));
+  await page.route('**/capa-progressiva-de-teste.png', async route => {
+    await waitForImage;
+    await route.fulfill({ contentType: 'image/svg+xml', body: image });
+  });
+
+  try {
+    await page.goto('/#/events');
+    const card = page.locator('.cartao-evento-publico');
+    const frame = card.locator('.blur-load');
+    await expect(frame).toHaveClass(/loading/);
+    await expect(frame).toHaveCSS('background-image', /miniatura-progressiva-de-teste/);
+    await expect(frame.locator('img')).toHaveAttribute('loading', 'lazy');
+    await expect(frame.locator('img')).toHaveCSS('opacity', '0');
+    await expect.poll(() => frame.evaluate(element => getComputedStyle(element, '::before').animationName))
+      .toBe('pulso-capa-evento');
+    await card.getByRole('button', { name: /detalhes/i }).click();
+    const modal = page.getByRole('dialog').locator('.blur-load');
+    await expect(modal).toHaveClass(/loading/);
+    await expect(modal).toHaveCSS('background-image', /miniatura-progressiva-de-teste/);
+    release();
+    await expect(modal.locator('img')).toHaveCSS('opacity', '1');
+    await expect(modal).toHaveClass(/loaded/);
+    await expect(frame).toHaveClass(/loaded/);
+  } finally {
+    release();
+  }
+});
+
+test('gera uma miniatura na seleção, no arraste e na importação de capa por URL', async ({ page }) => {
+  await page.goto('/#/events');
+  await page.locator('#novo-evento').click();
+  const form = page.locator('#form-criar-evento');
+  const preview = form.locator('.preview-capa-evento');
+  const file = form.locator('input[name="coverImage"]');
+  const rawImage = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 160;
+    canvas.height = 90;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#00804a';
+    context.fillRect(0, 0, 160, 90);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  const data = Buffer.from(rawImage, 'base64');
+  await file.setInputFiles({ name: 'selecionada.png', mimeType: 'image/png', buffer: data });
+  await expect(preview).toHaveClass(/loaded/);
+  await expect(preview).toHaveCSS('background-image', /data:image\/jpeg;base64,/);
+
+  const files = await page.evaluateHandle(raw => {
+    const contents = Uint8Array.from(atob(raw), char => char.charCodeAt(0));
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([contents], 'arrastada.png', { type: 'image/png' }));
+    return transfer;
+  }, rawImage);
+  await form.locator('[data-cover-drop]').dispatchEvent('drop', { dataTransfer: files });
+  await expect.poll(() => file.evaluate((input: HTMLInputElement) => input.files?.[0]?.name)).toBe('arrastada.png');
+  await expect(preview).toHaveClass(/loaded/);
+  await files.dispose();
+
+  await page.route('**/capa-importada-de-teste.png', route => route.fulfill({
+    contentType: 'image/png', body: data,
+  }));
+  const imageUrl = new URL('/capa-importada-de-teste.png', page.url()).href;
+  await form.getByLabel('Ou importe a capa por URL').fill(imageUrl);
+  await form.getByRole('button', { name: 'Usar imagem da URL' }).click();
+  await expect.poll(() => file.evaluate((input: HTMLInputElement) => input.files?.[0]?.name)).toBe('capa-importada.png');
+  await expect(preview).toHaveClass(/loaded/);
 });
 
 test('participantes seleciona o evento correto quando há nomes repetidos', async ({ page }) => {
