@@ -41,12 +41,24 @@ test('login oferece recuperação por e-mail e permite redefinir a senha pelo li
   await expect(page).toHaveURL(/\/recuperar-senha$/);
 });
 
-test('centraliza a recuperação em desktop e permite rolar o formulário em telas pequenas', async ({ page }) => {
+test('usa a grade do login na recuperação e adapta o formulário em telas pequenas', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/entrar');
+  const loginCard = page.locator('.cartao-autenticacao');
+  await expect(loginCard.getByRole('heading', { name: 'Faça seu Login' })).toBeVisible();
+  const loginBounds = await loginCard.boundingBox();
+
   await page.goto('/recuperar-senha');
   const card = page.getByRole('region', { name: 'Recuperar senha' });
+  await expect(card).toBeVisible();
   const bounds = await card.boundingBox();
-  expect(Math.abs(bounds!.x + bounds!.width / 2 - 640)).toBeLessThan(2);
+  expect(Math.abs(bounds!.x - loginBounds!.x)).toBeLessThan(2);
+  expect(Math.abs(bounds!.width - loginBounds!.width)).toBeLessThan(2);
+  const intro = page.locator('sige-auth-intro');
+  await expect(intro.getByText('SIGE IFCE', { exact: true })).toBeVisible();
+  await expect(intro.getByText('Certificados', { exact: true })).toBeVisible();
+  await expect(page.locator('.vetor-fundo')).toBeVisible();
+  await expect(page.locator('.quadros-fundo')).toBeVisible();
 
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/recuperar-senha#token=invalido');
@@ -54,6 +66,9 @@ test('centraliza a recuperação em desktop e permite rolar o formulário em tel
   await expect(page.getByRole('button', { name: 'Redefinir senha' })).toBeHidden();
   await page.getByRole('link', { name: 'Solicitar novo link' }).click();
   await expect(page.getByLabel('E-mail')).toBeVisible();
+  await expect(intro.getByText('SIGE IFCE', { exact: true })).toBeVisible();
+  await expect(intro.getByText('Certificados', { exact: true })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Enviar link de recuperação' })).toBeInViewport();
 
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.setViewportSize({ width: 844, height: 390 });
@@ -82,7 +97,12 @@ test('carrega e abre o VLibras sob demanda com a cor institucional', async ({ pa
   });
   await page.goto('/entrar');
   expect(requests).toBe(0);
-  await page.getByRole('button', { name: 'VLibras', exact: true }).click();
+  const trigger = page.getByRole('button', { name: 'VLibras', exact: true });
+  await expect(trigger.locator('svg')).toBeVisible();
+  expect((await trigger.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await trigger.focus();
+  await trigger.press('Enter');
+  await expect(trigger).toBeHidden();
   const official = page.getByRole('button', { name: 'Intérprete aberto' });
   await expect(official).toBeVisible();
   await expect(official).toHaveCSS('background-color', 'rgb(23, 107, 64)');

@@ -38,6 +38,7 @@
     <link rel="stylesheet" href="/web/shared/styles/ui-refresh.css">
 
     <script src="/web/vendor/htmx.min.js" defer></script>
+    <script src="/web/shared/account/auth-intro.mjs" type="module"></script>
     <script src="/web/shared/core/router.js" type="module" defer></script>
     <script src="/web/shared/core/main.js" type="module" defer></script>
     <script src="/web/shared/account/account.js" type="module" defer></script>
@@ -46,7 +47,14 @@
 <body>
     <a class="sige-skip-link" href="#area-conteudo">Ir para o conteúdo principal</a>
     <div class="sige-vlibras" data-sige-vlibras>
-        <button type="button" class="sige-vlibras-botao" aria-describedby="sige-vlibras-status">VLibras</button>
+        <button type="button" class="sige-vlibras-botao" aria-describedby="sige-vlibras-status">
+            <span class="sige-vlibras-icone" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 13V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v6a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7l-3.4-5.1a1.6 1.6 0 0 1 2.6-1.8L8 15"/>
+                </svg>
+            </span>
+            <span>VLibras</span>
+        </button>
         <span id="sige-vlibras-status" role="status"></span>
     </div>
     <noscript>
