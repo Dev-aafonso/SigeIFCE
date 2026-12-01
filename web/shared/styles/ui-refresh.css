@@ -186,7 +186,6 @@
 .modulo-eventos .filtros-eventos > #limpar-filtros-eventos { min-height: 42px; height: 42px; }
 .modulo-eventos .grade-eventos-publicos { align-items: stretch; gap: 1rem; }
 .modulo-eventos .cartao-evento-publico { border: 1px solid var(--sige-border-soft); border-radius: 12px; background: var(--sige-surface-raised); box-shadow: var(--sige-shadow-card); }
-.modulo-eventos .capa-evento { min-height: 9.25rem; height: 9.25rem; }
 .modulo-eventos .categoria-evento { padding: .3rem .6rem; font-size: .68rem; }
 .modulo-eventos .conteudo-cartao-evento { gap: .7rem; padding: 1.1rem 1.15rem; }
 .modulo-eventos .conteudo-cartao-evento h4 { font-size: .96rem; font-weight: 700; letter-spacing: -.01em; }

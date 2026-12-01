@@ -407,55 +407,55 @@ body:has(.modulo-eventos) {
   box-shadow: var(--sombra-md);
 }
 
-.capa-evento {
+.capa-evento,
+.capa-modal-evento {
   position: relative;
   display: flex;
-  min-height: clamp(7rem, 12vw, 9rem);
-  align-items: flex-start;
-  padding: var(--espacamento-sm);
+  width: 100%;
+  min-width: 0;
   overflow: hidden;
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
   background: linear-gradient(135deg, #123d53, #087f70 58%, #96c93d);
 }
 
-.capa-evento::before,
-.capa-evento::after {
-  position: absolute;
-  z-index: 1;
-  border: 1px solid rgb(255 255 255 / 0.32);
-  border-radius: 50%;
-  content: "";
-  pointer-events: none;
+.capa-evento {
+  flex: none;
+  height: 9.25rem;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0.8rem;
 }
 
-.capa-evento > img {
+.capa-evento > img,
+.capa-modal-evento > img {
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: 1;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 20%;
 }
 
-.capa-evento::before {
-  top: -55%;
-  right: -8%;
-  width: 14rem;
-  aspect-ratio: 1;
-  box-shadow:
-    0 0 0 1.2rem rgb(255 255 255 / 0.08),
-    0 0 0 2.4rem rgb(255 255 255 / 0.06);
+.capa-modal-evento > img[hidden] {
+  display: none;
 }
 
-.capa-evento::after {
-  right: 24%;
-  bottom: -75%;
-  width: 12rem;
-  aspect-ratio: 1;
-  background: radial-gradient(
-    circle at 35% 30%,
-    rgb(255 255 255 / 0.24),
-    transparent 68%
-  );
+.capa-evento-cancelado::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.58);
+  color: white;
+  content: "CANCELADO";
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  pointer-events: none;
 }
 
 .capa-evento--2 {
@@ -647,22 +647,18 @@ dialog.dialog-detalhes-evento {
   padding: 0;
   overflow: hidden;
   opacity: 0;
-  transform: scale(0.97) translateY(0.5rem);
   transition:
     opacity var(--transicao-suave),
-    transform var(--transicao-suave),
     display var(--transicao-suave) allow-discrete;
 }
 
 dialog.dialog-detalhes-evento[open] {
   opacity: 1;
-  transform: scale(1) translateY(0);
 }
 
 @starting-style {
   dialog.dialog-detalhes-evento[open] {
     opacity: 0;
-    transform: scale(0.97) translateY(0.5rem);
   }
 }
 
@@ -682,23 +678,23 @@ dialog.dialog-detalhes-evento[open]::backdrop {
 
 .layout-modal-detalhes-evento {
   display: grid;
-  grid-template-rows: clamp(12rem, 38vh, 21rem) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
   min-height: 0;
+  border-radius: inherit;
 }
 
 .capa-modal-evento {
-  position: relative;
-  display: flex;
+  height: min(21rem, 42vw, 42vh);
+  height: min(21rem, 42vw, 42dvh);
   align-items: flex-end;
   padding: clamp(1rem, 3vw, 1.75rem);
-  overflow: hidden;
-  background: linear-gradient(135deg, #123d53, #087f70 58%, #96c93d);
 }
 
 .capa-modal-evento::before,
 .capa-modal-evento::after {
   position: absolute;
+  z-index: 0;
   border: 1px solid rgb(255 255 255 / 0.32);
   border-radius: 50%;
   content: "";
@@ -727,37 +723,7 @@ dialog.dialog-detalhes-evento[open]::backdrop {
   );
 }
 
-.capa-modal-evento.capa-evento--2 {
-  background: linear-gradient(135deg, #13256a, #0878aa 56%, #42d4c8);
-}
-.capa-modal-evento.capa-evento--3 {
-  background: linear-gradient(135deg, #552d23, #bd6534 56%, #e3c26c);
-}
-.capa-modal-evento.capa-evento--4 {
-  background: linear-gradient(135deg, #264c38, #6d9b49 56%, #d4cf71);
-}
-.capa-modal-evento.capa-evento--5 {
-  background: linear-gradient(135deg, #442954, #964f82 56%, #d39169);
-}
-.capa-modal-evento.capa-evento--6 {
-  background: linear-gradient(135deg, #162b3f, #465d73 56%, #a1a7a5);
-}
-
-.capa-modal-evento > img {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.capa-modal-evento > img[hidden] {
-  display: none;
-}
-
 .capa-modal-evento > .categoria-evento {
-  z-index: 1;
   max-width: calc(100% - 3.5rem);
   padding: clamp(0.35rem, 1vw, 0.55rem) clamp(0.7rem, 1.5vw, 1rem);
   font-size: var(--texto-sm);
@@ -1440,10 +1406,6 @@ dialog.dialog-detalhes-evento[open]::backdrop {
     max-height: 92dvh;
   }
 
-  .layout-modal-detalhes-evento {
-    grid-template-rows: clamp(10rem, 34vh, 16rem) minmax(0, 1fr);
-  }
-
   .cabecalho-modal-evento {
     flex-direction: column;
     gap: var(--espacamento-sm);
@@ -1484,9 +1446,6 @@ dialog.dialog-detalhes-evento[open]::backdrop {
 
 /* Cartões de eventos: organização visual da lista pública. */
 .cartao-evento-publico { border-radius: 9px; box-shadow: none; }
-.capa-evento { height: 9rem; min-height: 9rem; padding: .75rem; }
-.capa-evento::before, .capa-evento::after { display: none; }
-.capa-evento-cancelado::after { display: grid; position: absolute; inset: 0; z-index: 1; width: auto; aspect-ratio: auto; place-items: center; border: 0; border-radius: 0; background: rgb(0 0 0 / .58); color: white; content: "CANCELADO"; font-size: 1.1rem; font-weight: 700; letter-spacing: .12em; }
 .categoria-evento { padding: .22rem .55rem; font-size: .67rem; line-height: 1.1; }
 .conteudo-cartao-evento { gap: .65rem; padding: 1rem 1.2rem .9rem; }
 .conteudo-cartao-evento h4 { min-height: 0; margin: 0; font-size: .92rem; line-height: 1.35; }
@@ -1521,7 +1480,6 @@ dialog.dialog-detalhes-evento[open]::backdrop {
 .resumo-lista-eventos p { font-size: .8rem; }
 .grade-eventos-publicos { gap: 1rem; }
 .cartao-evento-publico { border-radius: 9px; }
-.capa-evento { height: 9rem; min-height: 9rem; padding: .8rem; }
 .conteudo-cartao-evento { padding: 1rem 1.2rem .8rem; gap: .6rem; }
 .conteudo-cartao-evento h4 { font-size: .9rem; line-height: 1.35; }
 .metadados-evento { gap: .3rem; font-size: .8rem; }
