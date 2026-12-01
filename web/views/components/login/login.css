@@ -275,23 +275,6 @@
   font-weight: 650;
 }
 
-.pagina-recuperacao {
-  display: grid;
-  place-items: safe center;
-  min-height: 100%;
-  max-height: 100%;
-  overflow: auto;
-  padding: clamp(1rem, 4vw, 2rem);
-}
-
-.pagina-recuperacao .cartao-autenticacao {
-  width: min(100%, 32rem);
-}
-
-.pagina-recuperacao [hidden] {
-  display: none;
-}
-
 .texto-rodape-auth {
   text-align: center;
   margin-top: var(--espacamento-md);

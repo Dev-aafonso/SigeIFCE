@@ -15,13 +15,54 @@ test('login oferece recuperação por e-mail e permite redefinir a senha pelo li
   await page.getByRole('link', { name: 'Esqueceu sua senha? Clique aqui.' }).click();
   await page.getByLabel('E-mail').fill('aluno@example.test');
   await page.getByRole('button', { name: 'Enviar link de recuperação' }).click();
+  await expect(page.getByRole('heading', { name: 'Confira seu e-mail' })).toBeFocused();
   await expect(page.getByRole('status')).toContainText('você receberá um link');
+  await expect(page.getByRole('link', { name: 'Solicitar outro link' })).toBeVisible();
+  await expect(page.getByLabel('E-mail', { exact: true })).toBeHidden();
+
   await page.goto('/recuperar-senha#token=' + 'a'.repeat(43));
-  await page.getByLabel('Nova senha', { exact: true }).fill('nova-senha-21');
-  await page.getByLabel('Confirme a nova senha').fill('nova-senha-21');
-  await page.getByRole('button', { name: 'Redefinir senha' }).click();
-  await expect(page.getByRole('status')).toHaveText('Senha redefinida com sucesso.');
+  const newPassword = page.getByLabel('Nova senha', { exact: true });
+  const confirmation = page.getByLabel('Confirme a nova senha', { exact: true });
+  const reset = page.getByRole('button', { name: 'Redefinir senha' });
+  await newPassword.fill('nova-senha-21');
+  await page.getByRole('button', { name: 'Mostrar nova senha', exact: true }).click();
+  await expect(newPassword).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: 'Ocultar nova senha', exact: true }).click();
+  await expect(newPassword).toHaveAttribute('type', 'password');
+  await confirmation.fill('outra-senha-21');
+  await reset.click();
+  await expect(confirmation).toBeFocused();
+  await expect(confirmation).toHaveAttribute('aria-invalid', 'true');
+  await confirmation.fill('nova-senha-21');
+  await reset.click();
+  await expect(page.getByRole('heading', { name: 'Senha redefinida' })).toBeFocused();
+  await expect(page.getByRole('status')).toHaveText('Você já pode entrar com a nova senha.');
+  await expect(page.getByRole('link', { name: 'Voltar ao login' })).toBeVisible();
   await expect(page).toHaveURL(/\/recuperar-senha$/);
+});
+
+test('centraliza a recuperação em desktop e permite rolar o formulário em telas pequenas', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/recuperar-senha');
+  const card = page.getByRole('region', { name: 'Recuperar senha' });
+  const bounds = await card.boundingBox();
+  expect(Math.abs(bounds!.x + bounds!.width / 2 - 640)).toBeLessThan(2);
+
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/recuperar-senha#token=invalido');
+  await expect(page.getByRole('heading', { name: 'Link inválido' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Redefinir senha' })).toBeHidden();
+  await page.getByRole('link', { name: 'Solicitar novo link' }).click();
+  await expect(page.getByLabel('E-mail')).toBeVisible();
+
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('/recuperar-senha#token=' + 'b'.repeat(43));
+  await expect(page.locator('html')).toHaveAttribute('theme', 'dark');
+  const returnLink = page.getByRole('link', { name: 'Voltar ao login' });
+  await returnLink.scrollIntoViewIfNeeded();
+  await expect(returnLink).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(844);
 });
 
 test('carrega e abre o VLibras sob demanda com a cor institucional', async ({ page }) => {
