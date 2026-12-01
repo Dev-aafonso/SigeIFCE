@@ -120,7 +120,7 @@
   backdrop-filter: blur(10px);
 }
 
-.cartao-autenticacao h3 {
+.cartao-autenticacao :is(h1, h3) {
   font-size: var(--texto-xl);
   margin-bottom: var(--espacamento-xs);
   color: var(--texto-claro);
@@ -325,7 +325,7 @@
     padding: clamp(0.75rem, 2vh, 1.25rem);
   }
 
-  .cartao-autenticacao h3 {
+  .cartao-autenticacao :is(h1, h3) {
     font-size: clamp(1.2rem, 3vh, 1.5rem);
   }
 

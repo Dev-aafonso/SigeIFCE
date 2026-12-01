@@ -5,8 +5,8 @@ const status = widget?.querySelector('[role="status"]');
 function openWidget() {
   const officialButton = window.VLibrasWidget?.initBtn;
   if (!(officialButton instanceof HTMLElement)) return false;
-  officialButton.style.backgroundColor = '#176b40';
-  officialButton.style.borderRadius = '0.65rem';
+  officialButton.style.backgroundColor = 'var(--sige-vlibras-verde)';
+  officialButton.style.borderRadius = 'var(--sige-vlibras-raio)';
   status.textContent = 'VLibras carregado.';
   button.hidden = true;
   widget.classList.add('sige-vlibras-pronto');
