@@ -74,7 +74,7 @@ export class EventsController {
   async getCover(@Param('id') id: string, @Res() response: Response) {
     const cover = await this.service.getPublicCover(id);
     response.setHeader('Content-Type', cover.mimeType);
-    response.setHeader('Cache-Control', 'no-store');
+    response.setHeader('Cache-Control', 'private, no-cache');
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.send(Buffer.from(cover.data));
   }
@@ -91,9 +91,14 @@ export class EventsController {
 
   @Roles(UserRole.ADMIN, UserRole.ORGANIZADOR, UserRole.PROFESSOR)
   @Post(':id/cover')
-  @UseInterceptors(FileInterceptor('cover', { limits: { fileSize: 5 * 1024 * 1024, files: 1 } }))
-  uploadCover(@Param('id') id: string, @UploadedFile() file: { buffer: Buffer; mimetype: string } | undefined, @Req() req: AuthenticatedRequest) {
-    return this.service.setCover(id, req.user, file);
+  @UseInterceptors(FileInterceptor('cover', { limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 1, fieldSize: 6_000 } }))
+  uploadCover(
+    @Param('id') id: string,
+    @UploadedFile() file: { buffer: Buffer; mimetype: string } | undefined,
+    @Body('placeholder') placeholder: unknown,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.service.setCover(id, req.user, file, placeholder);
   }
 
   @Public()

@@ -179,6 +179,31 @@ async function openProfileForm(dialog) {
     .addEventListener("submit", saveProfile);
 }
 
+function accountPasswordField(id, name, label, autocomplete, minLength = 1) {
+  return `
+    <div class="grupo-formulario">
+      <label for="${id}">${label} *</label>
+      <div class="campo-senha-conta">
+        <input id="${id}" name="${name}" type="password" autocomplete="${autocomplete}" minlength="${minLength}" maxlength="128" required>
+        <button type="button" class="botao-olho-conta" data-account-action="toggle-password" aria-controls="${id}" aria-pressed="false" aria-label="Mostrar senha: ${label}" data-password-label="${label}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/>
+            <circle cx="12" cy="12" r="3"/>
+            <path class="traco-olho-conta" d="m3 3 18 18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function toggleAccountPassword(button, visible) {
+  const input = button.closest('.campo-senha-conta').querySelector('input');
+  input.type = visible ? 'text' : 'password';
+  button.setAttribute('aria-pressed', String(visible));
+  button.setAttribute('aria-label', (visible ? 'Ocultar senha: ' : 'Mostrar senha: ') + button.dataset.passwordLabel);
+}
+
 function openPasswordForm(dialog) {
   renderAccountView(
     dialog,
@@ -186,27 +211,20 @@ function openPasswordForm(dialog) {
     "Informe sua senha atual e escolha uma nova senha.",
     `
         <form id="form-alterar-senha" class="formulario-conta">
-            <div class="grupo-formulario">
-                <label for="senha-atual-conta">Senha atual *</label>
-                <input id="senha-atual-conta" name="currentPassword" type="password" autocomplete="current-password" required>
-            </div>
-            <div class="grupo-formulario">
-                <label for="nova-senha-conta">Nova senha *</label>
-                <input id="nova-senha-conta" name="newPassword" type="password" autocomplete="new-password" minlength="6" required>
-            </div>
-            <div class="grupo-formulario">
-                <label for="confirmacao-senha-conta">Confirme a nova senha *</label>
-                <input id="confirmacao-senha-conta" name="passwordConfirmation" type="password" autocomplete="new-password" minlength="6" required>
-            </div>
+            ${accountPasswordField('senha-atual-conta', 'currentPassword', 'Senha atual', 'current-password')}
+            ${accountPasswordField('nova-senha-conta', 'newPassword', 'Nova senha', 'new-password', 6)}
+            ${accountPasswordField('confirmacao-senha-conta', 'passwordConfirmation', 'Confirme a nova senha', 'new-password', 6)}
             <p id="mensagem-alterar-senha" class="mensagem-conta" role="alert" aria-live="polite"></p>
             <button class="botao-primario" type="submit">Atualizar senha</button>
             ${backButton()}
         </form>
     `,
   );
-  dialog
-    .querySelector("#form-alterar-senha")
-    .addEventListener("submit", changePassword);
+  const form = dialog.querySelector("#form-alterar-senha");
+  form.addEventListener("submit", changePassword);
+  form.addEventListener("reset", () => {
+    form.querySelectorAll('.botao-olho-conta').forEach(button => toggleAccountPassword(button, false));
+  });
 }
 
 function openProfileHome(dialog) {
@@ -375,6 +393,9 @@ function initializeAccount() {
     else if (button.dataset.accountAction === "password")
       openPasswordForm(dialog);
     else if (button.dataset.accountAction === "home") openProfileHome(dialog);
+    else if (button.dataset.accountAction === "toggle-password") {
+      toggleAccountPassword(button, button.getAttribute('aria-pressed') !== 'true');
+    }
   });
   dialog.addEventListener("close", () => openProfileHome(dialog));
 }

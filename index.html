@@ -41,9 +41,14 @@
     <script src="/web/shared/core/router.js" type="module" defer></script>
     <script src="/web/shared/core/main.js" type="module" defer></script>
     <script src="/web/shared/account/account.js" type="module" defer></script>
+    <script src="/web/shared/core/vlibras.mjs" type="module"></script>
 </head>
 <body>
     <a class="sige-skip-link" href="#area-conteudo">Ir para o conteúdo principal</a>
+    <div class="sige-vlibras" data-sige-vlibras>
+        <button type="button" class="sige-vlibras-botao" aria-describedby="sige-vlibras-status">VLibras</button>
+        <span id="sige-vlibras-status" role="status"></span>
+    </div>
     <noscript>
         <div class="alerta-noscript">
             <h2>JavaScript Desativado</h2>

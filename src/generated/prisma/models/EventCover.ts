@@ -28,18 +28,21 @@ export type EventCoverMinAggregateOutputType = {
   eventId: string | null
   mimeType: string | null
   data: runtime.Bytes | null
+  placeholder: string | null
 }
 
 export type EventCoverMaxAggregateOutputType = {
   eventId: string | null
   mimeType: string | null
   data: runtime.Bytes | null
+  placeholder: string | null
 }
 
 export type EventCoverCountAggregateOutputType = {
   eventId: number
   mimeType: number
   data: number
+  placeholder: number
   _all: number
 }
 
@@ -48,18 +51,21 @@ export type EventCoverMinAggregateInputType = {
   eventId?: true
   mimeType?: true
   data?: true
+  placeholder?: true
 }
 
 export type EventCoverMaxAggregateInputType = {
   eventId?: true
   mimeType?: true
   data?: true
+  placeholder?: true
 }
 
 export type EventCoverCountAggregateInputType = {
   eventId?: true
   mimeType?: true
   data?: true
+  placeholder?: true
   _all?: true
 }
 
@@ -139,6 +145,7 @@ export type EventCoverGroupByOutputType = {
   eventId: string
   mimeType: string
   data: runtime.Bytes
+  placeholder: string | null
   _count: EventCoverCountAggregateOutputType | null
   _min: EventCoverMinAggregateOutputType | null
   _max: EventCoverMaxAggregateOutputType | null
@@ -166,6 +173,7 @@ export type EventCoverWhereInput = {
   eventId?: Prisma.StringFilter<"EventCover"> | string
   mimeType?: Prisma.StringFilter<"EventCover"> | string
   data?: Prisma.BytesFilter<"EventCover"> | runtime.Bytes
+  placeholder?: Prisma.StringNullableFilter<"EventCover"> | string | null
   event?: Prisma.XOR<Prisma.EventScalarRelationFilter, Prisma.EventWhereInput>
 }
 
@@ -173,6 +181,7 @@ export type EventCoverOrderByWithRelationInput = {
   eventId?: Prisma.SortOrder
   mimeType?: Prisma.SortOrder
   data?: Prisma.SortOrder
+  placeholder?: Prisma.SortOrderInput | Prisma.SortOrder
   event?: Prisma.EventOrderByWithRelationInput
 }
 
@@ -183,6 +192,7 @@ export type EventCoverWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.EventCoverWhereInput | Prisma.EventCoverWhereInput[]
   mimeType?: Prisma.StringFilter<"EventCover"> | string
   data?: Prisma.BytesFilter<"EventCover"> | runtime.Bytes
+  placeholder?: Prisma.StringNullableFilter<"EventCover"> | string | null
   event?: Prisma.XOR<Prisma.EventScalarRelationFilter, Prisma.EventWhereInput>
 }, "eventId">
 
@@ -190,6 +200,7 @@ export type EventCoverOrderByWithAggregationInput = {
   eventId?: Prisma.SortOrder
   mimeType?: Prisma.SortOrder
   data?: Prisma.SortOrder
+  placeholder?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.EventCoverCountOrderByAggregateInput
   _max?: Prisma.EventCoverMaxOrderByAggregateInput
   _min?: Prisma.EventCoverMinOrderByAggregateInput
@@ -202,11 +213,13 @@ export type EventCoverScalarWhereWithAggregatesInput = {
   eventId?: Prisma.StringWithAggregatesFilter<"EventCover"> | string
   mimeType?: Prisma.StringWithAggregatesFilter<"EventCover"> | string
   data?: Prisma.BytesWithAggregatesFilter<"EventCover"> | runtime.Bytes
+  placeholder?: Prisma.StringNullableWithAggregatesFilter<"EventCover"> | string | null
 }
 
 export type EventCoverCreateInput = {
   mimeType: string
   data: runtime.Bytes
+  placeholder?: string | null
   event: Prisma.EventCreateNestedOneWithoutCoverInput
 }
 
@@ -214,11 +227,13 @@ export type EventCoverUncheckedCreateInput = {
   eventId: string
   mimeType: string
   data: runtime.Bytes
+  placeholder?: string | null
 }
 
 export type EventCoverUpdateInput = {
   mimeType?: Prisma.StringFieldUpdateOperationsInput | string
   data?: Prisma.BytesFieldUpdateOperationsInput | runtime.Bytes
+  placeholder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   event?: Prisma.EventUpdateOneRequiredWithoutCoverNestedInput
 }
 
@@ -226,23 +241,27 @@ export type EventCoverUncheckedUpdateInput = {
   eventId?: Prisma.StringFieldUpdateOperationsInput | string
   mimeType?: Prisma.StringFieldUpdateOperationsInput | string
   data?: Prisma.BytesFieldUpdateOperationsInput | runtime.Bytes
+  placeholder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type EventCoverCreateManyInput = {
   eventId: string
   mimeType: string
   data: runtime.Bytes
+  placeholder?: string | null
 }
 
 export type EventCoverUpdateManyMutationInput = {
   mimeType?: Prisma.StringFieldUpdateOperationsInput | string
   data?: Prisma.BytesFieldUpdateOperationsInput | runtime.Bytes
+  placeholder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type EventCoverUncheckedUpdateManyInput = {
   eventId?: Prisma.StringFieldUpdateOperationsInput | string
   mimeType?: Prisma.StringFieldUpdateOperationsInput | string
   data?: Prisma.BytesFieldUpdateOperationsInput | runtime.Bytes
+  placeholder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type EventCoverNullableScalarRelationFilter = {
@@ -254,18 +273,21 @@ export type EventCoverCountOrderByAggregateInput = {
   eventId?: Prisma.SortOrder
   mimeType?: Prisma.SortOrder
   data?: Prisma.SortOrder
+  placeholder?: Prisma.SortOrder
 }
 
 export type EventCoverMaxOrderByAggregateInput = {
   eventId?: Prisma.SortOrder
   mimeType?: Prisma.SortOrder
   data?: Prisma.SortOrder
+  placeholder?: Prisma.SortOrder
 }
 
 export type EventCoverMinOrderByAggregateInput = {
   eventId?: Prisma.SortOrder
   mimeType?: Prisma.SortOrder
   data?: Prisma.SortOrder
+  placeholder?: Prisma.SortOrder
 }
 
 export type EventCoverCreateNestedOneWithoutEventInput = {
@@ -307,11 +329,13 @@ export type BytesFieldUpdateOperationsInput = {
 export type EventCoverCreateWithoutEventInput = {
   mimeType: string
   data: runtime.Bytes
+  placeholder?: string | null
 }
 
 export type EventCoverUncheckedCreateWithoutEventInput = {
   mimeType: string
   data: runtime.Bytes
+  placeholder?: string | null
 }
 
 export type EventCoverCreateOrConnectWithoutEventInput = {
@@ -333,11 +357,13 @@ export type EventCoverUpdateToOneWithWhereWithoutEventInput = {
 export type EventCoverUpdateWithoutEventInput = {
   mimeType?: Prisma.StringFieldUpdateOperationsInput | string
   data?: Prisma.BytesFieldUpdateOperationsInput | runtime.Bytes
+  placeholder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type EventCoverUncheckedUpdateWithoutEventInput = {
   mimeType?: Prisma.StringFieldUpdateOperationsInput | string
   data?: Prisma.BytesFieldUpdateOperationsInput | runtime.Bytes
+  placeholder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 
@@ -346,6 +372,7 @@ export type EventCoverSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   eventId?: boolean
   mimeType?: boolean
   data?: boolean
+  placeholder?: boolean
   event?: boolean | Prisma.EventDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["eventCover"]>
 
@@ -353,6 +380,7 @@ export type EventCoverSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   eventId?: boolean
   mimeType?: boolean
   data?: boolean
+  placeholder?: boolean
   event?: boolean | Prisma.EventDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["eventCover"]>
 
@@ -360,6 +388,7 @@ export type EventCoverSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   eventId?: boolean
   mimeType?: boolean
   data?: boolean
+  placeholder?: boolean
   event?: boolean | Prisma.EventDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["eventCover"]>
 
@@ -367,9 +396,10 @@ export type EventCoverSelectScalar = {
   eventId?: boolean
   mimeType?: boolean
   data?: boolean
+  placeholder?: boolean
 }
 
-export type EventCoverOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"eventId" | "mimeType" | "data", ExtArgs["result"]["eventCover"]>
+export type EventCoverOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"eventId" | "mimeType" | "data" | "placeholder", ExtArgs["result"]["eventCover"]>
 export type EventCoverInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   event?: boolean | Prisma.EventDefaultArgs<ExtArgs>
 }
@@ -389,6 +419,7 @@ export type $EventCoverPayload<ExtArgs extends runtime.Types.Extensions.Internal
     eventId: string
     mimeType: string
     data: runtime.Bytes
+    placeholder: string | null
   }, ExtArgs["result"]["eventCover"]>
   composites: {}
 }
@@ -816,6 +847,7 @@ export interface EventCoverFieldRefs {
   readonly eventId: Prisma.FieldRef<"EventCover", 'String'>
   readonly mimeType: Prisma.FieldRef<"EventCover", 'String'>
   readonly data: Prisma.FieldRef<"EventCover", 'Bytes'>
+  readonly placeholder: Prisma.FieldRef<"EventCover", 'String'>
 }
     
 

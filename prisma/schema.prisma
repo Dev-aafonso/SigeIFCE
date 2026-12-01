@@ -45,6 +45,17 @@ model User {
   registrations Registration[]
   certificates  Certificate[]
   notificationReads NotificationRead[]
+  passwordReset PasswordResetToken?
+}
+
+model PasswordResetToken {
+  userId String @id
+  tokenHash String @unique
+  email String
+  sessionVersion Int
+  createdAt DateTime
+  expiresAt DateTime
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Event {
@@ -85,6 +96,7 @@ model EventCover {
   eventId String @id
   mimeType String
   data Bytes
+  placeholder String?
   event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
 }
 

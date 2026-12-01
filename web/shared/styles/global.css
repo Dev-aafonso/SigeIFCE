@@ -556,3 +556,51 @@ button[aria-busy="true"]::after {
 }
 .sige-skip-link { position: fixed; top: .5rem; left: .5rem; z-index: 10000; transform: translateY(-150%); padding: .8rem 1rem; border-radius: .5rem; background: var(--fundo-modulo, #fff); color: var(--texto-principal, #121212); font-weight: 700; }
 .sige-skip-link:focus-visible { transform: translateY(0); outline: 3px solid var(--anel-foco, #187a42); outline-offset: 3px; }
+:root {
+  --vlibras-btn-outline: 2px solid #176b40;
+  --vlibras-btn-focus-visible-outline: 3px solid #fff;
+  --vlibras-btn-focus-visible-shadow: 0 0 0 6px #176b40;
+  --vlibras-btn-hover-filter: brightness(1.08);
+}
+
+.sige-vlibras {
+  position: fixed;
+  right: max(0.75rem, env(safe-area-inset-right));
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  z-index: 30;
+  display: grid;
+  justify-items: end;
+  gap: 0.35rem;
+}
+
+.sige-vlibras-botao {
+  min-height: 44px;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid rgb(255 255 255 / 0.45);
+  border-radius: 0.65rem;
+  background: #176b40;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sige-vlibras-botao:focus-visible {
+  outline: 3px solid var(--anel-foco, #187a42);
+  outline-offset: 3px;
+}
+
+.sige-vlibras [role="status"]:not(:empty) {
+  padding: 0.5rem;
+  max-width: min(18rem, 75vw);
+  border-radius: 0.5rem;
+  background: var(--fundo-modulo);
+  color: var(--texto-principal);
+}
+
+.sige-vlibras-pronto [role="status"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

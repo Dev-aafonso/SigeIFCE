@@ -1,4 +1,5 @@
 import { assertDraftOwner, manageableEvents } from './event-visibility';
+import { readCoverPlaceholder } from './cover-placeholder';
 import { Prisma } from '../../generated/prisma/client';
 import {
   BadRequestException,
@@ -113,7 +114,7 @@ export class EventsService {
     const event = await db.event.findUnique({
       where: { id },
       include: {
-        cover: { select: { eventId: true } },
+        cover: { select: { eventId: true, placeholder: true } },
         organizer: {
           select: {
             id: true,
@@ -134,7 +135,7 @@ export class EventsService {
     }
 
     const { cover, ...rest } = event;
-    return { ...rest, coverImageUrl: cover ? `/events/${encodeURIComponent(event.id)}/manage/cover` : null, status: effectiveEventStatus(event.status, event.startDate, event.endDate) };
+    return { ...rest, coverImageUrl: cover ? `/events/${encodeURIComponent(event.id)}/manage/cover` : null, coverPlaceholder: cover?.placeholder ?? null, status: effectiveEventStatus(event.status, event.startDate, event.endDate) };
   }
 
   private scope(
@@ -177,12 +178,12 @@ export class EventsService {
       orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
       select: {
         id: true, title: true, startDate: true, endDate: true, location: true, category: true, status: true,
-        organizer: { select: { id: true } }, cover: { select: { eventId: true } },
+        organizer: { select: { id: true } }, cover: { select: { eventId: true, placeholder: true } },
         _count: { select: { actions: true } },
       },
     });
     return drafts.map(({ cover, ...event }) => ({
-      ...event, coverImageUrl: cover ? `/events/${encodeURIComponent(event.id)}/manage/cover` : null,
+      ...event, coverImageUrl: cover ? `/events/${encodeURIComponent(event.id)}/manage/cover` : null, coverPlaceholder: cover?.placeholder ?? null,
     }));
   }
 
@@ -299,7 +300,7 @@ export class EventsService {
     }
 
     const include = {
-          cover: { select: { eventId: true } },
+          cover: { select: { eventId: true, placeholder: true } },
           organizer: {
             select: {
               id: true,
@@ -353,7 +354,7 @@ export class EventsService {
     }
 
     return {
-      data: data.map(({ cover, ...event }) => ({ ...event, status: effectiveEventStatus(event.status, event.startDate, event.endDate, now), coverImageUrl: cover ? `/events/${encodeURIComponent(event.id)}/cover` : null })),
+      data: data.map(({ cover, ...event }) => ({ ...event, status: effectiveEventStatus(event.status, event.startDate, event.endDate, now), coverImageUrl: cover ? `/events/${encodeURIComponent(event.id)}/cover` : null, coverPlaceholder: cover?.placeholder ?? null })),
       meta: {
         page,
         limit,
@@ -370,7 +371,7 @@ export class EventsService {
         status: { in: [EventStatus.PUBLICADO, EventStatus.EM_ANDAMENTO, EventStatus.ENCERRADO] },
       },
       include: {
-        cover: { select: { eventId: true } },
+        cover: { select: { eventId: true, placeholder: true } },
         organizer: {
           select: {
             id: true,
@@ -397,10 +398,10 @@ export class EventsService {
     }
 
     const { cover, ...rest } = event;
-    return { ...rest, status: effectiveEventStatus(event.status, event.startDate, event.endDate), coverImageUrl: cover ? `/events/${encodeURIComponent(event.id)}/cover` : null };
+    return { ...rest, status: effectiveEventStatus(event.status, event.startDate, event.endDate), coverImageUrl: cover ? `/events/${encodeURIComponent(event.id)}/cover` : null, coverPlaceholder: cover?.placeholder ?? null };
   }
 
-  async setCover(id: string, user: AuthUser, file?: { buffer: Buffer; mimetype: string }) {
+  async setCover(id: string, user: AuthUser, file?: { buffer: Buffer; mimetype: string }, rawPlaceholder?: unknown) {
     this.manager(user);
     const event = await this.get(id);
     this.scope(event, user);
@@ -416,8 +417,11 @@ export class EventsService {
       : data.length >= 12 && data.toString('ascii', 0, 4) === 'RIFF' && data.toString('ascii', 8, 12) === 'WEBP' ? 'image/webp' : null;
     if (!type || type !== file.mimetype) throw new BadRequestException('Use uma imagem JPEG, PNG ou WebP válida.');
     const bytes = Uint8Array.from(data);
-    await this.prisma.eventCover.upsert({ where: { eventId: id }, create: { eventId: id, mimeType: type, data: bytes }, update: { mimeType: type, data: bytes } });
-    return { coverImageUrl: `/events/${encodeURIComponent(id)}/cover` };
+    const placeholder = readCoverPlaceholder(rawPlaceholder);
+    if (rawPlaceholder !== undefined && !placeholder) throw new BadRequestException('A miniatura da capa é inválida.');
+    const fields = { mimeType: type, data: bytes, placeholder };
+    await this.prisma.eventCover.upsert({ where: { eventId: id }, create: { eventId: id, ...fields }, update: fields });
+    return { coverImageUrl: `/events/${encodeURIComponent(id)}/cover`, coverPlaceholder: placeholder };
   }
 
   async getManagedCover(id: string, user: AuthUser) {
