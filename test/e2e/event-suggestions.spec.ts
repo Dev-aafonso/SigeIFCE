@@ -61,6 +61,95 @@ test('minicards da pesquisa abrem o evento e identificam o proprietário', async
   await expect(page.locator('#titulo-modal-detalhes-evento')).toHaveText('Feira de Tecnologia');
 });
 
+test('capas de eventos preenchem minicards e diálogos sem depender da dimensão original', async ({ page }) => {
+  const covers = [
+    { id: 'quadrada', width: 512, height: 512 },
+    { id: 'horizontal', width: 1600, height: 900 },
+    { id: 'panoramica', width: 4000, height: 400 },
+    { id: 'vertical', width: 400, height: 3000 },
+    { id: 'pequena', width: 40, height: 32 },
+  ];
+  const eventsWithCovers = covers.map(({ id }) => ({
+    ...events[0],
+    id,
+    title: 'Evento com capa ' + id,
+    coverImageUrl: '/capas-de-teste/' + id + '.svg',
+  }));
+  await page.route('**/events/organizer/list?*', route => route.fulfill({
+    json: { data: eventsWithCovers, meta: { page: 1, pages: 1, total: covers.length } },
+  }));
+  await page.route('**/capas-de-teste/*.svg', route => {
+    const id = new URL(route.request().url()).pathname.split('/').pop()?.replace('.svg', '');
+    const cover = covers.find(item => item.id === id)!;
+    return route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="' + cover.width + '" height="' + cover.height +
+        '"><rect width="100%" height="100%" fill="#006f52"/></svg>',
+    });
+  });
+
+  const checkCover = async (image: ReturnType<typeof page.locator>, width: number, height: number) => {
+    await expect.poll(() => image.evaluate((element: HTMLImageElement) => [
+      element.naturalWidth, element.naturalHeight,
+    ])).toEqual([width, height]);
+    return image.evaluate(element => {
+      const frame = element.parentElement!;
+      const mediaBox = element.getBoundingClientRect();
+      const frameBox = frame.getBoundingClientRect();
+      return {
+        fit: getComputedStyle(element).objectFit,
+        position: getComputedStyle(element).objectPosition,
+        clips: getComputedStyle(frame).overflow,
+        corner: parseFloat(getComputedStyle(frame).borderTopLeftRadius),
+        edgeDelta: Math.max(
+          Math.abs(mediaBox.left - frameBox.left),
+          Math.abs(mediaBox.top - frameBox.top),
+          Math.abs(mediaBox.right - frameBox.right),
+          Math.abs(mediaBox.bottom - frameBox.bottom),
+        ),
+        height: frame.clientHeight,
+      };
+    });
+  };
+
+  const viewports = [
+    { width: 1366, height: 900 },
+    { width: 390, height: 844 },
+    { width: 844, height: 390 },
+  ];
+  for (const viewport of viewports) {
+    await page.setViewportSize(viewport);
+    await page.goto('/#/events');
+    const dialog = page.getByRole('dialog');
+    const expectedCrop = { fit: 'cover', position: '50% 20%', clips: 'hidden' };
+    const cardHeights = new Set<number>();
+    const dialogHeights = new Set<number>();
+    for (const { id, width, height } of covers) {
+      const card = page.locator('.cartao-evento-publico').filter({ hasText: 'Evento com capa ' + id });
+      const cardImage = card.locator('.capa-evento > img');
+      await cardImage.scrollIntoViewIfNeeded();
+      const small = await checkCover(cardImage, width, height);
+      expect(small).toMatchObject(expectedCrop);
+      expect(small.edgeDelta).toBeLessThanOrEqual(0.5);
+      expect(small.corner).toBeGreaterThan(0);
+      cardHeights.add(small.height);
+
+      await card.getByRole('button', { name: /detalhes/i }).click();
+      await expect(dialog.getByRole('heading', { name: 'Evento com capa ' + id })).toBeVisible();
+      const modal = await checkCover(dialog.locator('#imagem-modal-evento'), width, height);
+      expect(modal).toMatchObject(expectedCrop);
+      expect(modal.edgeDelta).toBeLessThanOrEqual(0.5);
+      expect(modal.corner).toBeGreaterThan(0);
+      expect(modal.height).toBeLessThanOrEqual(viewport.height * 0.42 + 1);
+      dialogHeights.add(Math.round(modal.height));
+      await dialog.getByRole('button', { name: 'Fechar detalhes do evento' }).click();
+      await expect(dialog).toBeHidden();
+    }
+    expect(cardHeights.size).toBe(1);
+    expect(dialogHeights.size).toBe(1);
+  }
+});
+
 test('participantes seleciona o evento correto quando há nomes repetidos', async ({ page }) => {
   await page.goto('/#/participants');
   await page.getByTestId('attendance-event-id').fill('Feira');
