@@ -32,6 +32,7 @@ describe('PasswordRecoveryService.request', () => {
 
   afterEach(() => {
     process.env = originalEnv;
+    jest.useRealTimers();
     jest.restoreAllMocks();
   });
 
@@ -60,6 +61,13 @@ describe('PasswordRecoveryService.request', () => {
     expect(send).toHaveBeenCalledWith('https://api.resend.com/emails', expect.objectContaining({
       body: expect.stringContaining('https://sige.example.test/recuperar-senha#token='),
     }));
+    const mail = JSON.parse(String(send.mock.calls[0][1]?.body));
+    const link = mail.text.split('\n').find((line: string) => line.startsWith('https://'));
+    expect(new URLSearchParams(new URL(link).hash.slice(1)).get('token')).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(mail.html).toContain(`href="${link}"`);
+    expect(mail.html).toContain('Redefinir minha senha');
+    expect(mail.html).toContain('30 minutos');
+    expect(mail.text).toContain('30 minutos');
     expect(prisma.passwordResetToken.deleteMany).not.toHaveBeenCalled();
   });
 
@@ -71,5 +79,56 @@ describe('PasswordRecoveryService.request', () => {
       where: { userId: account.id, tokenHash: expect.stringMatching(/^[a-f0-9]{64}$/) },
     });
     expect(Logger.prototype.warn).toHaveBeenCalledWith(expect.stringContaining('HTTP 403'));
+  });
+
+  it('repete uma falha temporária com o mesmo link e a mesma chave de envio', async () => {
+    jest.useFakeTimers();
+    const send = jest.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(new Response(null, { status: 200 }));
+
+    service.request('user@example.test');
+    await jest.advanceTimersByTimeAsync(749);
+    expect(send).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(send).toHaveBeenCalledTimes(2);
+    const [first, second] = send.mock.calls.map(([, request]) => request);
+    expect(first.headers['Idempotency-Key']).toMatch(/^password-reset\/[\da-f-]+$/);
+    expect(second.headers['Idempotency-Key']).toBe(first.headers['Idempotency-Key']);
+    expect(second.body).toBe(first.body);
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.passwordResetToken.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('mantém o link quando a primeira tentativa pode ter sido aceita', async () => {
+    jest.useFakeTimers();
+    const send = jest.spyOn(globalThis, 'fetch')
+      .mockRejectedValueOnce(new TypeError('falha de conexão simulada'))
+      .mockResolvedValueOnce(new Response(null, { status: 403 }));
+
+    service.request('user@example.test');
+    await jest.advanceTimersByTimeAsync(750);
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(prisma.passwordResetToken.deleteMany).not.toHaveBeenCalled();
+    expect(Logger.prototype.warn).toHaveBeenCalledWith(expect.stringContaining('Não foi possível confirmar'));
+  });
+
+  it('respeita uma espera longa solicitada pelo provedor, sem disparar outra tentativa imediata', async () => {
+    const send = jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, {
+      status: 429, headers: { 'Retry-After': '60' },
+    }));
+    service.request('user@example.test');
+    await new Promise(resolve => setImmediate(resolve));
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(prisma.passwordResetToken.deleteMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('responde da mesma forma para uma conta inexistente e não envia mensagem', async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+    const send = jest.spyOn(globalThis, 'fetch');
+    expect(service.request('inexistente@example.test').message).toContain('Se o e-mail estiver cadastrado');
+    await new Promise(resolve => setImmediate(resolve));
+    expect(send).not.toHaveBeenCalled();
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
   });
 });

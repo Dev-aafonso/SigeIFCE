@@ -4,10 +4,13 @@ import * as argon2 from 'argon2';
 import { PrismaService } from '../../database/prisma.service';
 import { publicAppUrl } from '../../common/public-app-url';
 import { ResetPasswordDto } from './dto/password-recovery.dto';
+import { renderPasswordRecoveryEmail } from './password-recovery.email';
+import { sendRecoveryEmail } from './recovery-mail.sender';
 
 const REQUEST_MESSAGE = 'Se o e-mail estiver cadastrado e ativo, você receberá um link para redefinir sua senha.';
 const INVALID_LINK = 'Este link é inválido, expirou ou já foi utilizado. Solicite um novo link.';
-const TOKEN_TTL_MS = 30 * 60_000;
+const TOKEN_TTL_MINUTES = 30;
+const TOKEN_TTL_MS = TOKEN_TTL_MINUTES * 60_000;
 const REQUEST_INTERVAL_MS = 2 * 60_000;
 
 function digest(token: string) {
@@ -83,24 +86,17 @@ export class PasswordRecoveryService {
     if (!issued) return;
 
     url.hash = new URLSearchParams({ token }).toString();
-    const response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        from, to: [email], subject: 'Redefina sua senha do SIGE IFCE',
-        text: 'Abra o link para definir uma nova senha. Ele expira em 30 minutos.\n\n' + url.href +
-          '\n\nSe você não solicitou a recuperação, ignore esta mensagem.',
-      }),
-      signal: AbortSignal.timeout(8_000),
-      redirect: 'error',
-    });
-    await response.body?.cancel().catch(() => {});
-    if (!response.ok) {
-      // Record only the provider status. Its payload can contain addresses or
-      // configuration values. This attempt's token was never sent.
-      this.logger.warn(`Resend recusou o envio do link de recuperação (HTTP ${response.status}).`);
-      await this.prisma.passwordResetToken.deleteMany({ where: { userId: user.id, tokenHash } });
+    const send = await sendRecoveryEmail(apiKey, from, email, renderPasswordRecoveryEmail(url, TOKEN_TTL_MINUTES));
+    if (send.accepted === true) return;
+
+    // Keep potentially delivered links valid after an ambiguous failure.
+    if (send.possiblyAccepted) {
+      const status = send.status ? `HTTP ${send.status}` : 'falha de conexão';
+      this.logger.warn(`Não foi possível confirmar o envio do link de recuperação (${status}).`);
+      return;
     }
+    this.logger.warn(`Resend recusou o envio do link de recuperação (HTTP ${send.status}).`);
+    await this.prisma.passwordResetToken.deleteMany({ where: { userId: user.id, tokenHash } });
   }
 
   async reset(dto: ResetPasswordDto) {
