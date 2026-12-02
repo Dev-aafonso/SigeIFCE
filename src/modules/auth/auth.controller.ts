@@ -37,6 +37,16 @@ export class AuthController {
     return this.passwordRecovery.request(dto.email);
   }
 
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(202)
+  @Post('password-change/request')
+  requestPasswordChange(@Req() request: Request & { user?: { sub?: string } }) {
+    const id = request.user?.sub;
+    if (typeof id !== 'string' || !id.trim()) throw new UnauthorizedException('Entre na sua conta novamente.');
+    return this.passwordRecovery.requestForUser(id);
+  }
+
   @Public()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Header('Cache-Control', 'no-store')

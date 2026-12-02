@@ -1,4 +1,4 @@
-import { abrirEdicaoConta, encerrarSessoes } from '../../../shared/account/account.js';
+import { encerrarSessoes, solicitarTrocaSenha } from '../../../shared/account/account.js';
 import { normalizeRole } from '../../../shared/core/access-control.mjs';
 import { withButtonBusy } from '../../../shared/core/button-busy.mjs';
 import { obterSessao } from '../../../shared/core/session.mjs';
@@ -8,6 +8,7 @@ import {
 } from '../../../shared/core/preferences.mjs';
 import { prepararAuditoria } from './config-audit.mjs';
 import { prepararNotificacoes } from './config-notifications.mjs';
+import { prepararPerfil } from './config-profile.mjs';
 
 function prepararGeral(root) {
   const form = root.querySelector('#config-preferencias-gerais');
@@ -79,7 +80,7 @@ function prepararAparencia(root, signal) {
   document.addEventListener('sige:theme-changed', setTheme, { signal });
 }
 
-function prepararConta(root, signal) {
+function prepararConta(root) {
   const reference = root.querySelector('#config-referencia-instituicao');
   const referenceStatus = reference.querySelector('[role="status"]');
   const storedReference = lerPreferencias('instituicao');
@@ -91,34 +92,31 @@ function prepararConta(root, signal) {
     const saved = salvarPreferencias('instituicao', { nome: nome.value.trim(), campus: campus.value.trim() });
     referenceStatus.textContent = saved ? 'Referência salva neste navegador.' : 'Não foi possível salvar neste navegador.';
   });
-  const editProfile = root.querySelector('[data-config-account="profile"]');
+  const editProfile = root.querySelector('[data-config-edit-profile]');
   const profileStatus = root.querySelector('#config-perfil-status');
-  const fields = {
-    campus: root.querySelector('#config-campus'),
-    course: root.querySelector('#config-curso'),
-    enrollmentNumber: root.querySelector('#config-matricula'),
-  };
-  const logout = root.querySelector('#config-encerrar-sessoes');
   const dialog = root.querySelector('#config-dialogo-sessoes');
   const cancel = dialog.querySelector('[data-config-cancel-logout]');
   const confirm = dialog.querySelector('[data-config-confirm-logout]');
   const logoutStatus = dialog.querySelector('#config-seguranca-feedback');
-  let carregado = false;
-  let carregando = false;
-
-  function mostrarPerfil(profile) {
-    for (const [key, field] of Object.entries(fields)) field.textContent = profile[key] || 'Não informado';
-    profileStatus.textContent = '';
-    carregado = true;
+  const send = root.querySelector('#config-solicitar-troca-senha');
+  const passwordStatus = root.querySelector('#config-senha-feedback');
+  send.addEventListener('click', () => withButtonBusy(send, async () => {
+    passwordStatus.textContent = 'Solicitando o link…';
+    try {
+      const result = await solicitarTrocaSenha();
+      passwordStatus.textContent = typeof result.message === 'string' ? result.message : 'Confira o e-mail da sua conta.';
+    } catch (error) {
+      passwordStatus.textContent = error.status === 503
+        ? 'O envio do link está temporariamente indisponível. Tente novamente mais tarde.'
+        : error.message || 'Não foi possível enviar o link. Tente novamente.';
+    }
+  }));
+  for (const button of root.querySelectorAll('[data-config-logout]')) {
+    button.addEventListener('click', () => {
+      logoutStatus.textContent = '';
+      dialog.showModal();
+    });
   }
-  document.addEventListener('sige:profile-updated', event => mostrarPerfil(event.detail), { signal });
-  for (const button of root.querySelectorAll('[data-config-account]')) {
-    button.addEventListener('click', () => abrirEdicaoConta(button.dataset.configAccount));
-  }
-  logout.addEventListener('click', () => {
-    logoutStatus.textContent = '';
-    dialog.showModal();
-  });
   cancel.addEventListener('click', () => dialog.close());
   dialog.addEventListener('cancel', event => {
     if (confirm.getAttribute('aria-busy') === 'true') event.preventDefault();
@@ -135,21 +133,6 @@ function prepararConta(root, signal) {
   }));
 
   return {
-    async load(user) {
-      if (!user || carregado || carregando) return;
-      carregando = true;
-      profileStatus.textContent = 'Carregando dados do perfil…';
-      try {
-        const response = await fetch('/users/me', { credentials: 'same-origin', cache: 'no-store', signal });
-        if (!response.ok) throw new Error();
-        const profile = await response.json();
-        if (!signal.aborted && !carregado) mostrarPerfil(profile);
-      } catch {
-        if (!signal.aborted) profileStatus.textContent = 'Não foi possível carregar seu perfil. Abra a edição ou volte a esta seção para tentar novamente.';
-      } finally {
-        carregando = false;
-      }
-    },
     showSession(user) {
       editProfile.hidden = !user;
       for (const section of root.querySelectorAll('[data-config-session]')) section.hidden = !user;
@@ -167,7 +150,7 @@ function prepararConta(root, signal) {
   };
 }
 
-window.inicializarModuloConfig = () => {
+window.inicializarModuloConfig = (section) => {
   const root = document.querySelector('#area-conteudo .sige-config');
   if (!root || root.dataset.initialized) return;
   root.dataset.initialized = 'true';
@@ -180,7 +163,8 @@ window.inicializarModuloConfig = () => {
 
   prepararGeral(root);
   prepararAparencia(root, signal);
-  const account = prepararConta(root, signal);
+  const account = prepararConta(root);
+  const profile = prepararPerfil(root, signal);
   const notifications = prepararNotificacoes(root, signal);
   const audit = prepararAuditoria(root, signal, () => {
     auditTab.hidden = true;
@@ -192,7 +176,7 @@ window.inicializarModuloConfig = () => {
     if (tab === auditTab && normalizeRole(session.role) === 'ADMIN') audit.open();
     if (tab.id === 'aba-config-notificacoes') notifications.open();
     else notifications.close();
-    if (tab.id === 'aba-config-instituicao') void account.load(session);
+    if (tab.id === 'aba-config-instituicao' || tab.id === 'aba-config-perfil') void profile.load();
   }
 
   function selectTab(selected, moveFocus = false) {
@@ -206,10 +190,30 @@ window.inicializarModuloConfig = () => {
     loadActive(selected);
   }
 
+  function activateSection(value, focus) {
+    const tab = tabs.find(candidate => !candidate.hidden && candidate.id === `aba-config-${value}`);
+    selectTab(tab ?? tabs[0], focus);
+  }
+
+  function navigateToTab(tab) {
+    const value = tab.id.replace('aba-config-', '');
+    void window.navegarParaModulo('config', value === 'geral' ? null : value);
+  }
+
   tabList.addEventListener('click', event => {
     const tab = event.target.closest('[role="tab"]');
-    if (tab && !tab.hidden) selectTab(tab);
+    if (tab && !tab.hidden) navigateToTab(tab);
   });
+  root.addEventListener('click', event => {
+    const link = event.target.closest('a[data-config-section]');
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    void window.navegarParaModulo('config', link.dataset.configSection);
+  });
+  document.addEventListener('sige:config-section', event => {
+    section = event.detail;
+    activateSection(section, true);
+  }, { signal });
   const compact = matchMedia('(max-width: 820px)');
   function announceOrientation() {
     tabList.setAttribute('aria-orientation', compact.matches ? 'horizontal' : 'vertical');
@@ -230,7 +234,7 @@ window.inicializarModuloConfig = () => {
     else if (event.key === earlier) next = visible[(index - 1 + visible.length) % visible.length];
     else return;
     event.preventDefault();
-    selectTab(next, true);
+    navigateToTab(next);
   });
 
   void obterSessao().then(user => {
@@ -238,7 +242,7 @@ window.inicializarModuloConfig = () => {
     session = user;
     auditTab.hidden = normalizeRole(user?.role) !== 'ADMIN';
     account.showSession(user);
-    loadActive(tabList.querySelector('[aria-selected="true"]'));
+    activateSection(section, false);
   });
   const observer = new MutationObserver(() => {
     if (root.isConnected) return;

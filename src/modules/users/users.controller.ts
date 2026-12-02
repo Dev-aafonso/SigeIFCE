@@ -12,7 +12,7 @@ import type { Request } from 'express';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { UserRole } from '../../generated/prisma/client';
 import { SelectRoleDto } from '../auth/dto/select-role.dto';
-import { ChangePasswordDto } from './dto/change-password.dto';
+import { Throttle } from '@nestjs/throttler';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UpdateStatusDto } from './dto/update-status.dto';
 import { UsersService } from './users.service';
@@ -54,6 +54,7 @@ export class UsersController {
   }
 
   @Patch('me')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Roles(
     UserRole.ADMIN,
     UserRole.ORGANIZADOR,
@@ -65,23 +66,6 @@ export class UsersController {
     @Body() dto: UpdateProfileDto,
   ) {
     return this.usersService.updateMyProfile(
-      getAuthenticatedUserId(request),
-      dto,
-    );
-  }
-
-  @Patch('me/password')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.ORGANIZADOR,
-    UserRole.PROFESSOR,
-    UserRole.ALUNO,
-  )
-  changeMyPassword(
-    @Req() request: AuthenticatedRequest,
-    @Body() dto: ChangePasswordDto,
-  ) {
-    return this.usersService.changeMyPassword(
       getAuthenticatedUserId(request),
       dto,
     );

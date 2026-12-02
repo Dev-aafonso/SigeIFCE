@@ -55,12 +55,13 @@ test.describe('Navegação real da SPA', () => {
     await expect(page.getByRole('tab', { name: 'Sobre' })).toBeFocused();
     await page.keyboard.press('Home');
     await expect(tab).toBeFocused();
-    await page.getByRole('button', { name: 'Abrir perfil do usuário' }).focus();
+    await page.getByRole('link', { name: 'Abrir perfil do usuário' }).focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('#modal-perfil')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#modal-perfil')).not.toBeVisible();
-    await expect(page.getByRole('button', { name: 'Abrir perfil do usuário' })).toBeFocused();
+    await expect(page).toHaveURL(/\/configuracoes\/perfil$/);
+    await expect(page.getByRole('tab', { name: 'Perfil', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await page.goBack();
+    await expect(page).toHaveURL(/\/configuracoes$/);
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
   });
   test('metadados sociais e imagem estão disponíveis sem JavaScript', async ({ request }) => {
     const response = await request.get('/');

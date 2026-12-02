@@ -127,6 +127,7 @@ async function bootstrap() {
   expressApp.get('/registrations', sendIndex);
   // Only explicit frontend routes; JSON APIs, assets and 404s keep their behavior.
   expressApp.get(['/entrar', '/cadastro', '/escolher-perfil', '/painel', '/eventos', '/inscricoes', '/participantes', '/certificados', '/relatorios', '/usuarios', '/configuracoes'], sendIndex);
+  expressApp.get(['perfil', 'instituicao', 'seguranca', 'notificacoes', 'aparencia', 'auditoria', 'sobre'].map(section => `/configuracoes/${section}`), sendIndex);
   expressApp.get('/validar-certificado', (_request: Request, response: Response) => {
     response.sendFile(join(process.cwd(), 'web', 'certificate-validation.html'));
   });

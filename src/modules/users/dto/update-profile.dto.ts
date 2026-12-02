@@ -9,6 +9,12 @@ export class UpdateProfileDto {
   @IsEmail()
   @MaxLength(254)
   email!: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(128)
+  currentPassword?: string;
   @IsOptional() @IsString() @MaxLength(100)
   enrollmentNumber?: string;
 

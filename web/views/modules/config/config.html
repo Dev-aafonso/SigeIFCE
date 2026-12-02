@@ -6,6 +6,7 @@
   <div class="sige-config__layout">
     <div class="sige-config__nav" role="tablist" aria-label="Seções de configurações">
       <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-geral" aria-controls="config-geral" aria-selected="true">Geral</button>
+      <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-perfil" aria-controls="config-perfil" aria-selected="false" tabindex="-1">Perfil</button>
       <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-instituicao" aria-controls="config-instituicao" aria-selected="false" tabindex="-1">Instituição</button>
       <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-seguranca" aria-controls="config-seguranca" aria-selected="false" tabindex="-1">Segurança</button>
       <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-notificacoes" aria-controls="config-notificacoes" aria-selected="false" tabindex="-1">Notificações</button>
@@ -45,6 +46,38 @@
         </form>
       </section>
 
+      <section id="config-perfil" class="sige-config__card" role="tabpanel" aria-labelledby="aba-config-perfil" tabindex="0" hidden>
+        <div class="sige-config__section-head">
+          <h3>Meu perfil</h3>
+          <p>Edite seus dados pessoais e seu vínculo com o IFCE.</p>
+        </div>
+        <p data-config-login role="status">Verificando sua sessão…</p>
+        <div data-config-session hidden>
+          <p class="sige-config__perfil-papel" id="config-perfil-papel"></p>
+          <p class="sige-config__feedback" id="config-perfil-carregamento" role="status"></p>
+          <button type="button" class="sige-config__action" id="config-perfil-recarregar" hidden>Tentar novamente</button>
+          <form class="sige-config__form" id="config-editar-perfil" hidden>
+            <div class="sige-config__fields">
+              <label>Nome completo<input name="name" autocomplete="name" required minlength="2" maxlength="100"></label>
+              <label>E-mail da conta<input name="email" type="email" autocomplete="email" required maxlength="254" aria-describedby="config-perfil-ajuda-email"></label>
+              <label>Matrícula no SUAP<input name="enrollmentNumber" maxlength="100"></label>
+              <label>Curso<input name="course" maxlength="150"></label>
+              <label>Campus<input name="campus" maxlength="150"></label>
+            </div>
+            <p id="config-perfil-ajuda-email">Para alterar o e-mail, confirme sua senha atual. Depois você precisará entrar com o novo endereço.</p>
+            <label id="config-confirmar-email" hidden>Senha atual
+              <input name="currentPassword" type="password" autocomplete="current-password" maxlength="128">
+            </label>
+            <div class="sige-config__actions">
+              <button type="submit" class="sige-config__action sige-config__action--primary">Salvar dados do perfil</button>
+              <a href="/configuracoes/seguranca" class="sige-config__action" data-config-section="seguranca">Alterar senha</a>
+              <button type="button" class="sige-config__action sige-config__action--danger" data-config-logout>Sair da conta</button>
+            </div>
+            <p class="sige-config__feedback" id="config-perfil-feedback" role="status"></p>
+          </form>
+        </div>
+      </section>
+
       <section id="config-instituicao" class="sige-config__card" role="tabpanel" aria-labelledby="aba-config-instituicao" tabindex="0" hidden>
         <div class="sige-config__section-head">
           <h3>Instituição</h3>
@@ -58,7 +91,7 @@
         </dl>
         <p id="config-perfil-status" class="sige-config__feedback" role="status"></p>
         <div class="sige-config__actions">
-          <button type="button" class="sige-config__action sige-config__action--primary" data-config-account="profile" hidden>Editar dados do perfil</button>
+          <a href="/configuracoes/perfil" class="sige-config__action sige-config__action--primary" data-config-section="perfil" data-config-edit-profile hidden>Editar dados do perfil</a>
           <a class="sige-config__action" href="https://ifce.edu.br/">Portal do IFCE</a>
         </div>
         <details class="sige-config__help sige-config__local-institution">
@@ -82,23 +115,18 @@
         <p data-config-login role="status">Verificando sua sessão…</p>
         <div class="sige-config__stack" data-config-session hidden>
           <div class="sige-config__setting">
-            <div><h4>Senha</h4><p>Use sua senha atual para escolher uma nova.</p></div>
-            <button type="button" class="sige-config__action" data-config-account="password">Alterar senha</button>
+            <div>
+              <h4>Alterar senha</h4>
+              <p>Enviaremos um link de uso único para o e-mail cadastrado. O link vale por 30 minutos.</p>
+            </div>
+            <button type="button" class="sige-config__action sige-config__action--primary" id="config-solicitar-troca-senha">Enviar link de confirmação</button>
           </div>
+          <p id="config-senha-feedback" class="sige-config__feedback" role="status"></p>
           <div class="sige-config__setting">
             <div><h4>Sessões ativas</h4><p>Encerre o acesso em todos os dispositivos, inclusive neste.</p></div>
-            <button type="button" class="sige-config__action sige-config__action--danger" id="config-encerrar-sessoes">Encerrar todas as sessões</button>
+            <button type="button" class="sige-config__action sige-config__action--danger" id="config-encerrar-sessoes" data-config-logout>Encerrar todas as sessões</button>
           </div>
         </div>
-        <dialog id="config-dialogo-sessoes" class="sige-config__dialog" aria-labelledby="config-dialogo-titulo" aria-describedby="config-dialogo-descricao">
-          <h4 id="config-dialogo-titulo">Encerrar todas as sessões?</h4>
-          <p id="config-dialogo-descricao">Você terá que entrar novamente para acessar o SIGE IFCE.</p>
-          <div class="sige-config__actions">
-            <button type="button" class="sige-config__action" data-config-cancel-logout autofocus>Cancelar</button>
-            <button type="button" class="sige-config__action sige-config__action--danger" data-config-confirm-logout>Encerrar sessões</button>
-          </div>
-          <p id="config-seguranca-feedback" class="sige-config__feedback" role="status"></p>
-        </dialog>
       </section>
 
       <section id="config-notificacoes" class="sige-config__card" role="tabpanel" aria-labelledby="aba-config-notificacoes" tabindex="0" hidden>
@@ -239,4 +267,13 @@
       </section>
     </div>
   </div>
+  <dialog id="config-dialogo-sessoes" class="sige-config__dialog" aria-labelledby="config-dialogo-titulo" aria-describedby="config-dialogo-descricao">
+    <h4 id="config-dialogo-titulo">Encerrar todas as sessões?</h4>
+    <p id="config-dialogo-descricao">Você terá que entrar novamente para acessar o SIGE IFCE.</p>
+    <div class="sige-config__actions">
+      <button type="button" class="sige-config__action" data-config-cancel-logout autofocus>Cancelar</button>
+      <button type="button" class="sige-config__action sige-config__action--danger" data-config-confirm-logout>Encerrar sessões</button>
+    </div>
+    <p id="config-seguranca-feedback" class="sige-config__feedback" role="status"></p>
+  </dialog>
 </section>

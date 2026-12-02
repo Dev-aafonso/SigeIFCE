@@ -45,20 +45,17 @@ describe('UsersService — perfil e integridade da conta', () => {
   it('normaliza nome, email e campos acadêmicos, inclusive valores vazios', async () => {
     const dto = { name: '  Pessoa  ', email: ' ACCOUNT@EXAMPLE.TEST ', enrollmentNumber: ' 123 ', course: ' ', campus: ' Cedro ' };
     expect(await service.updateMyProfile(account.id, dto)).toBe(account);
-    expect(prisma.user.findUnique).toHaveBeenCalledWith({ where: { email: 'account@example.test' }, select: { id: true } });
-    expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: account.id }, data: { name: 'Pessoa', email: 'account@example.test', enrollmentNumber: '123', course: null, campus: 'Cedro' } }));
+    expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: account.id }, data: { name: 'Pessoa', enrollmentNumber: '123', course: null, campus: 'Cedro' } }));
   });
 
   it('preserva campos opcionais não informados', async () => {
     await service.updateMyProfile(account.id, { name: 'Pessoa', email: 'account@example.test' });
-    expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({ data: { name: 'Pessoa', email: 'account@example.test' } }));
+    expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({ data: { name: 'Pessoa' } }));
   });
 
-  it('não altera um perfil cujo nome está incompleto ou cujo email pertence a outra conta', async () => {
+  it('não altera um perfil cujo nome está incompleto', async () => {
     await expect(service.updateMyProfile(account.id, { name: '  P  ', email: 'account@example.test' })).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.user.findUnique).not.toHaveBeenCalled();
-    prisma.user.findUnique.mockResolvedValue({ id: 'other-account' } as never);
-    await expect(service.updateMyProfile(account.id, { name: 'Pessoa', email: 'other@example.test' })).rejects.toBeInstanceOf(ConflictException);
     expect(prisma.user.update).not.toHaveBeenCalled();
   });
 
@@ -73,33 +70,26 @@ describe('UsersService — perfil e integridade da conta', () => {
     await expect(service.updateMyProfile(account.id, dto)).rejects.toBe(underlying);
   });
 
-  it('exige confirmação correspondente e uma nova senha diferente', async () => {
-    await expect(service.changeMyPassword(account.id, { currentPassword: 'fixture-original', newPassword: 'fixture-nova', passwordConfirmation: 'fixture-diferente' })).rejects.toBeInstanceOf(BadRequestException);
-    await expect(service.changeMyPassword(account.id, { currentPassword: 'fixture-original', newPassword: 'fixture-original', passwordConfirmation: 'fixture-original' })).rejects.toBeInstanceOf(BadRequestException);
-    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+  it('exige a senha atual válida para alterar o endereço de recuperação', async () => {
+    const dto = { name: account.name, email: 'new@example.test' };
+    await expect(service.updateMyProfile(account.id, dto)).rejects.toBeInstanceOf(UnauthorizedException);
+    const password = await argon2.hash('fixture-original');
+    prisma.user.findUnique.mockResolvedValueOnce({ ...account, password } as never);
+    await expect(service.updateMyProfile(account.id, { ...dto, currentPassword: 'fixture-incorreta' })).rejects.toBeInstanceOf(UnauthorizedException);
     expect(prisma.user.update).not.toHaveBeenCalled();
   });
 
-  it('não altera a senha de uma conta inexistente ou quando a senha atual é incorreta', async () => {
-    const dto = { currentPassword: 'fixture-original', newPassword: 'fixture-nova', passwordConfirmation: 'fixture-nova' };
-    prisma.user.findUnique.mockResolvedValueOnce(null as never);
-    await expect(service.changeMyPassword(account.id, dto)).rejects.toBeInstanceOf(NotFoundException);
-    const password = await argon2.hash('fixture-diferente');
-    prisma.user.findUnique.mockResolvedValueOnce({ id: account.id, password } as never);
-    await expect(service.changeMyPassword(account.id, dto)).rejects.toBeInstanceOf(UnauthorizedException);
-    expect(prisma.user.update).not.toHaveBeenCalled();
-  });
-
-  it('persiste um hash válido da nova senha e invalida sessões anteriores', async () => {
+  it('altera o e-mail com a senha correta e invalida as sessões anteriores', async () => {
     const currentPassword = 'fixture-original';
-    const newPassword = 'fixture-nova';
-    prisma.user.findUnique.mockResolvedValue({ id: account.id, password: await argon2.hash(currentPassword) } as never);
-    const result = await service.changeMyPassword(account.id, { currentPassword, newPassword, passwordConfirmation: newPassword });
-    expect(result).toEqual({ message: 'Senha alterada com sucesso.' });
-    const update = prisma.user.update.mock.calls[0][0] as { data: { password: string; sessionVersion: { increment: number } } };
-    expect(update.data.sessionVersion).toEqual({ increment: 1 });
-    expect(update.data.password).not.toEqual(newPassword);
-    expect(await argon2.verify(update.data.password, newPassword)).toBe(true);
+    const email = 'new@example.test';
+    prisma.user.findUnique.mockResolvedValue({ ...account, sessionVersion: 2, password: await argon2.hash(currentPassword) } as never);
+    await service.updateMyProfile(account.id, { name: account.name, email, currentPassword });
+    expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: account.id, email: account.email, sessionVersion: 2, isActive: true },
+      data: { name: account.name, email, sessionVersion: { increment: 1 } },
+    }));
+    prisma.user.update.mockRejectedValueOnce({ code: 'P2025' } as never);
+    await expect(service.updateMyProfile(account.id, { name: account.name, email, currentPassword })).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('invalida sessões quando o perfil administrativo modifica papel ou status', async () => {

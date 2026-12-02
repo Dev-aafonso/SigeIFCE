@@ -1,6 +1,6 @@
 import {
   interpretarRota, caminhoDaRota, chaveDaRota,
-  normalizarModulo, normalizarComponenteAuth,
+  normalizarModulo, normalizarComponenteAuth, normalizarSecaoConfig,
 } from "./router-routing.mjs";
 import { canAccessModule } from "./access-control.mjs";
 import { obterSessao } from "./session.mjs";
@@ -47,7 +47,8 @@ class Router {
   navegar(modulo, componente = null) {
     const nome = normalizarModulo(modulo);
     if (!nome) return Promise.reject(new Error("Módulo não reconhecido."));
-    const rota = { module: nome, component: nome === "auth" ? normalizarComponenteAuth(componente) : null };
+    const secao = nome === 'config' ? normalizarSecaoConfig(componente) : null;
+    const rota = { module: nome, component: nome === 'auth' ? normalizarComponenteAuth(componente) : secao };
     const destino = caminhoDaRota(rota);
     if (window.location.pathname + window.location.search + window.location.hash !== destino) {
       history.pushState({ module: nome }, "", destino);
@@ -62,7 +63,13 @@ class Router {
       history.replaceState({ module: rota.module }, '', chave);
     }
     if (this.chaveAtual === chave) return this.carregamentoAtual ?? Promise.resolve();
+    const anterior = this.chaveAtual;
     this.chaveAtual = chave;
+    if (rota.module === 'config' && anterior?.startsWith('/configuracoes') &&
+        this.areaConteudo.querySelector('.sige-config[data-initialized]')) {
+      document.dispatchEvent(new CustomEvent('sige:config-section', { detail: rota.component }));
+      return Promise.resolve();
+    }
     const trabalho = this.carregarModulo(rota);
     this.carregamentoAtual = trabalho;
     return trabalho;
@@ -129,7 +136,7 @@ class Router {
         if (typeof inicializador !== "function") {
           throw new Error(`Inicializador ausente: ${nomeInicializador}.`);
         }
-        await inicializador();
+        await inicializador(componente);
         if (!atual()) return;
       }
       document.dispatchEvent(new CustomEvent("sige:module-loaded", { detail: { module: modulo } }));
@@ -236,4 +243,4 @@ class Router {
 export const router = new Router();
 
 window.carregarComponenteAuth = (componente) => router.navegar("auth", componente);
-window.navegarParaModulo = (modulo) => router.navegar(modulo);
+window.navegarParaModulo = (modulo, componente) => router.navegar(modulo, componente);

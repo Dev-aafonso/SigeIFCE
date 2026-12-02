@@ -145,10 +145,11 @@ test.describe('celular deitado', () => {
     isMobile: true,
     viewport: { width: 844, height: 390 },
   });
-  test('fecha o menu pressionando novamente os três traços e alterna a visibilidade da senha', async ({ page }) => {
+  test('fecha o menu pelos três traços e abre o perfil do aluno nas configurações', async ({ page }) => {
     const student = { id: 'student', role: 'ALUNO', name: 'Aluno de teste', email: 'aluno@example.test' };
     await page.addInitScript(user => localStorage.setItem('sige_user', JSON.stringify(user)), student);
     await page.route('**/auth/me', route => route.fulfill({ json: student }));
+    await page.route('**/users/me', route => route.fulfill({ json: student }));
     await page.route('**/events?*', route => route.fulfill({ json: { data: [], meta: { page: 1, pages: 1, total: 0 } } }));
     await page.goto('/eventos');
     const menu = page.getByRole('button', { name: 'Alternar menu lateral' });
@@ -158,14 +159,9 @@ test.describe('celular deitado', () => {
     await menu.tap();
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
     await menu.tap();
-    await page.locator('[commandfor="modal-perfil"]').first().tap();
-    await page.getByRole('button', { name: 'Alterar Senha' }).tap();
-    const input = page.getByLabel('Senha atual *', { exact: true });
-    const eye = page.getByRole('button', { name: 'Mostrar senha: Senha atual' });
-    await expect(input).toHaveAttribute('type', 'password');
-    await eye.tap();
-    await expect(input).toHaveAttribute('type', 'text');
-    await page.getByRole('button', { name: 'Ocultar senha: Senha atual' }).tap();
-    await expect(input).toHaveAttribute('type', 'password');
+    await page.getByRole('link', { name: 'Abrir perfil do usuário' }).tap();
+    await expect(page).toHaveURL(/\/configuracoes\/perfil$/);
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByLabel('Nome completo')).toHaveValue(student.name);
   });
 });

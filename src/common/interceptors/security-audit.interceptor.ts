@@ -35,9 +35,9 @@ const administrativeRoutes: Readonly<Record<string, Target>> = Object.freeze({
 });
 
 const otherKnownRoutes = new Set([
-  'POST /auth/logout', 'PATCH /users/me', 'PATCH /users/me/password',
+  'POST /auth/logout', 'POST /auth/password-change/request', 'PATCH /users/me',
   'POST /registrations/actions/:actionId', 'DELETE /registrations/actions/:actionId',
-  'PATCH /notifications/:key/read', 'POST /reports/scans/read', 'POST /reports/scans/organize',
+  'PATCH /notifications/:key/read', 'PATCH /notifications/read', 'POST /reports/scans/read', 'POST /reports/scans/organize',
   'POST /reports/scans/pdf',
 ]);
 const administrativeRoles = new Set(['ADMIN', 'ORGANIZADOR', 'PROFESSOR']);

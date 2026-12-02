@@ -282,6 +282,7 @@
 .sige-config__details div { padding: .8rem; border: 1px solid var(--cor-divisor); border-radius: 9px; }
 .sige-config__details dd { margin: .15rem 0 0; overflow-wrap: anywhere; font-weight: 650; }
 .sige-config__appearance { margin-top: 1.25rem; }
+.sige-config__perfil-papel { margin-bottom: .85rem; color: var(--ativo-texto); font-weight: 700; }
 .sige-config__appearance > label { max-width: 23rem; }
 .sige-config label.sige-config__check { min-height: 44px; cursor: pointer; }
 .sige-config__notifications { display: grid; gap: .7rem; list-style: none; padding: 0; }

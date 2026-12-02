@@ -1,4 +1,5 @@
 import { busyHandler } from '../../../shared/core/button-busy.mjs';
+import { avisarMudancaNotificacoes } from '../../../shared/core/notifications.mjs';
 import { bindEventLookup, bindEventSuggestionDismissal, renderEventSuggestions } from '../../../shared/core/event-suggestions.mjs';
 import {
   canCancelRegistration, historyParameters, registrationCsv,
@@ -324,6 +325,7 @@ import {
     if (button) button.disabled = true;
     try {
       await api(`/registrations/actions/${encodeURIComponent(registration.actionId)}`, { method: 'DELETE' });
+      avisarMudancaNotificacoes();
       $('dialog-cancelar-inscricao')?.close(); pendingCancel = null;
       notify('Inscrição cancelada com sucesso.', 'sucesso');
       await loadHistory();
@@ -403,6 +405,7 @@ import {
     for (const id of [...selected]) {
       try {
         await api(`/registrations/actions/${encodeURIComponent(id)}`, { method: 'POST' });
+        avisarMudancaNotificacoes();
         registered.add(id);
         selected.delete(id);
         created++;

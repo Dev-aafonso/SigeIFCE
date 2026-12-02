@@ -41,7 +41,6 @@
     <script src="/web/shared/account/auth-intro.mjs" type="module"></script>
     <script src="/web/shared/core/router.js" type="module" defer></script>
     <script src="/web/shared/core/main.js" type="module" defer></script>
-    <script src="/web/shared/account/account.js" type="module" defer></script>
     <script src="/web/shared/core/vlibras.mjs" type="module"></script>
 </head>
 <body>
@@ -88,9 +87,30 @@
                 <h2 id="titulo-pagina-cabecalho" class="titulo-pagina-cabecalho">Painel do Evento</h2>
             </div>
 
-            <button id="botao-notificacoes" class="botao-icone" aria-controls="popover-notificacoes" aria-expanded="false" aria-label="Notificações">
-                <img src="/web/shared/assets/icons/main-icons/sino.png" width="24" height="24" alt="">
+            <button type="button" id="botao-notificacoes" class="botao-icone" aria-controls="popover-notificacoes" aria-expanded="false" aria-label="Notificações">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
+                    <path d="M10 21h4"></path>
+                </svg>
+                <span id="notificacoes-contador" aria-hidden="true" hidden></span>
             </button>
+            <section id="popover-notificacoes" class="notificacoes-painel" aria-labelledby="notificacoes-titulo" hidden>
+                <header class="notificacoes-cabecalho">
+                    <h2 id="notificacoes-titulo" tabindex="-1">Notificações</h2>
+                    <button type="button" id="fechar-notificacoes" class="botao-icone" aria-label="Fechar notificações">
+                        <span aria-hidden="true">×</span>
+                    </button>
+                </header>
+                <div id="notificacoes-controles" class="notificacoes-controles" hidden>
+                    <label><input type="checkbox" id="notificacoes-nao-lidas"> Somente não lidas</label>
+                    <button type="button" class="notificacoes-acao" id="notificacoes-marcar-todas">Marcar todas como lidas</button>
+                </div>
+                <p id="notificacoes-status" role="status"></p>
+                <a href="/entrar" class="notificacoes-acao" id="notificacoes-entrar" hidden>Entrar na minha conta</a>
+                <button type="button" class="notificacoes-acao" id="notificacoes-atualizar" hidden>Tentar novamente</button>
+                <ul id="notificacoes-lista" class="notificacoes-lista" aria-label="Últimos avisos"></ul>
+                <a href="/configuracoes/notificacoes" class="notificacoes-acao" id="notificacoes-todos" hidden>Ver central de notificações</a>
+            </section>
         </header>
 
         <div class="corpo-inferior">
@@ -133,6 +153,10 @@
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><circle cx="19" cy="11" r="2"></circle></svg>
                                 Usuários
                             </button>
+                        </div>
+
+                        <div class="grupo-menu">
+                            <span class="titulo-grupo-menu">CONTA</span>
                             <button class="botao-menu" data-module="config">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
                                 Configurações
@@ -142,13 +166,13 @@
                 </div>
 
                 <div class="rodape-barra-lateral">
-                    <button class="botao-perfil-usuario" commandfor="modal-perfil" command="show-modal" aria-label="Abrir perfil do usuário">
-                        <img src="" alt="Foto de perfil" class="avatar-perfil" id="avatar-usuario">
+                    <a href="/configuracoes/perfil" class="botao-perfil-usuario" id="abrir-perfil-usuario" aria-label="Abrir perfil do usuário">
+                        <span class="avatar-perfil" id="avatar-usuario" aria-hidden="true">·</span>
                         <div class="info-perfil">
                             <span class="nome-perfil" id="nome-usuario">Carregando...</span>
                             <span class="cargo-perfil" id="cargo-usuario" data-role="ALUNO">Carregando...</span>
                         </div>
-                    </button>
+                    </a>
                 </div>
             </aside>
 
@@ -158,36 +182,6 @@
         </div>
     </div>
 
-    <dialog id="modal-perfil" class="modal-perfil" aria-labelledby="modal-perfil-titulo">
-        <header class="cabecalho-modal">
-            <h3 id="modal-perfil-titulo">Perfil do Usuário</h3>
-            <button commandfor="modal-perfil" command="close" class="botao-fechar" aria-label="Fechar modal">&times;</button>
-        </header>
-        <div class="corpo-modal">
-            <div class="cartao-usuario-modal">
-                <img src="" alt="Foto do Usuário" class="avatar-modal" id="avatar-usuario-modal">
-                <div class="detalhes-usuario-modal">
-                    <strong id="nome-usuario-modal">Nome</strong>
-                    <span id="cargo-usuario-modal" class="cargo-perfil">Papel</span>
-                </div>
-            </div>
-            <nav class="opcoes-modal">
-                <button type="button" class="botao-opcao-modal" data-account-action="profile">Meus Dados</button>
-                <button type="button" class="botao-opcao-modal" data-account-action="password">Alterar Senha</button>
-                <button class="botao-opcao-modal perigo" id="botao-sair">Sair do Sistema</button>
-            </nav>
-        </div>
-    </dialog>
-
-    <div id="popover-notificacoes" class="popover-configuracoes" popover>
-        <header class="cabecalho-popover">
-            <h4>NOTIFICAÇÕES</h4>
-        </header>
-        <div class="corpo-popover">
-            <p id="notificacoes-status" role="status" aria-live="polite">Carregando avisos...</p>
-            <ul id="notificacoes-lista" class="notificacoes-lista"></ul>
-        </div>
-    </div>
     <script src="/js/sprint8.js" defer></script>
     <script src="/js/sprint9-csp.js" defer></script>
 </body>
