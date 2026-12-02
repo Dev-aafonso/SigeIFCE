@@ -46,6 +46,7 @@ model User {
   certificates  Certificate[]
   notificationReads NotificationRead[]
   passwordReset PasswordResetToken?
+  waitlistEntries WaitlistEntry[]
 }
 
 model PasswordResetToken {
@@ -119,6 +120,7 @@ model Action {
   event         Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
   registrations Registration[]
   certificates  Certificate[]
+  waitlistEntries WaitlistEntry[]
 
   @@index([eventId])
   @@index([status])
@@ -147,6 +149,51 @@ model Registration {
   @@unique([userId, actionId])
   @@index([actionId, status])
   @@index([userId, status])
+}
+
+// A waiting request is not an active registration and consumes no seat.
+enum WaitlistStatus {
+  WAITING
+  PROMOTED
+  CANCELLED
+  SKIPPED
+}
+
+model WaitlistEntry {
+  id          String         @id @default(cuid())
+  userId      String
+  actionId    String
+  status      WaitlistStatus @default(WAITING)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  promotedAt  DateTime?
+  cancelledAt DateTime?
+  reason      String?
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action Action @relation(fields: [actionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, actionId])
+  @@index([actionId, status, createdAt, id])
+  @@index([userId, status])
+}
+
+// Append-only application audit stream. Keep actor identifiers as snapshots
+// so removal of a user does not destroy the administrative history.
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorRole  String?
+  method     String
+  route      String
+  targetId   String?
+  outcome    String
+  statusCode Int
+  durationMs Int
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
 }
 
 model Presence {

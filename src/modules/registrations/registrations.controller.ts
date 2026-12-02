@@ -12,6 +12,7 @@ import type { Request } from 'express';
 
 import { RegistrationsService } from './registrations.service';
 import { RegistrationQueryDto } from './dto/registration-query.dto';
+import { WaitlistQueryDto } from './dto/waitlist-query.dto';
 
 type AuthenticatedRequest = Request & {
   user?: {
@@ -44,6 +45,21 @@ export class RegistrationsController {
       throw new UnauthorizedException('Usuário autenticado não identificado.');
     }
     return userId;
+  }
+
+  @Get('waitlist/me')
+  listWaitlist(@Req() request: AuthenticatedRequest, @Query() query: WaitlistQueryDto) {
+    return this.registrationsService.listWaitlistMine(this.userId(request), query);
+  }
+
+  @Post('actions/:actionId/waitlist')
+  joinWaitlist(@Param('actionId') actionId: string, @Req() request: AuthenticatedRequest) {
+    return this.registrationsService.joinWaitlist(this.userId(request), actionId);
+  }
+
+  @Delete('actions/:actionId/waitlist')
+  leaveWaitlist(@Param('actionId') actionId: string, @Req() request: AuthenticatedRequest) {
+    return this.registrationsService.leaveWaitlist(this.userId(request), actionId);
   }
 
   @Post('actions/:actionId')

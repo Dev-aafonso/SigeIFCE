@@ -28,6 +28,7 @@ import {
   let selectorSequence = 0;
   let selected = new Set();
   let pendingCancel = null;
+  let pendingWaitlistAction = null;
   let submitting = false;
 
   async function api(path, options = {}) {
@@ -39,7 +40,9 @@ import {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       const message = data.message || data.error || `Não foi possível concluir a operação (HTTP ${response.status}).`;
-      throw new Error(Array.isArray(message) ? message.join(' ') : message);
+      const error = new Error(Array.isArray(message) ? message.join(' ') : message);
+      error.code = typeof data.code === 'string' ? data.code : '';
+      throw error;
     }
     return data;
   }
@@ -56,6 +59,82 @@ import {
     if (root) root.setAttribute('aria-busy', String(busy));
     const refresh = root?.querySelector('[data-inscricao-action="refresh"]');
     if (refresh) refresh.disabled = busy;
+  }
+
+  const waitlistStatus = {
+    WAITING: 'Aguardando vaga', PROMOTED: 'Inscrição confirmada',
+    CANCELLED: 'Solicitação cancelada', SKIPPED: 'Não elegível',
+  };
+
+  function renderWaitlist(payload) {
+    const entries = Array.isArray(payload?.data) ? payload.data : [];
+    const table = $('lista-minha-lista-espera');
+    if (!table) return;
+    table.replaceChildren();
+    for (const entry of entries) {
+      const row = document.createElement('tr');
+      createCell(row, entry.action?.event?.title);
+      createCell(row, entry.action?.title);
+      createCell(row, entry.status === 'WAITING' && Number.isInteger(entry.position) ? `${entry.position}º` : '—');
+      createCell(row, waitlistStatus[entry.status] || '—');
+      const controls = document.createElement('div'); controls.className = 'sige-inscricao-controles';
+      if (entry.status === 'WAITING') {
+        const leave = document.createElement('button');
+        leave.type = 'button'; leave.className = 'botao-inscricao botao-inscricao-secundario';
+        leave.textContent = 'Sair da lista';
+        leave.addEventListener('click', busyHandler(async () => {
+          leave.disabled = true;
+          try {
+            await api(`/registrations/actions/${encodeURIComponent(entry.actionId)}/waitlist`, { method: 'DELETE' });
+            notify('Solicitação removida da lista de espera.', 'sucesso');
+            await loadWaitlist();
+          } catch (error) { notify(error.message, 'erro'); }
+          finally { if (leave.isConnected) leave.disabled = false; }
+        }));
+        controls.append(leave);
+      }
+      createCell(row, controls);
+      table.append(row);
+    }
+    const empty = $('estado-lista-espera');
+    if (empty) {
+      empty.hidden = entries.length > 0;
+      empty.textContent = entries.length ? '' : 'Você não possui solicitações na lista de espera.';
+    }
+  }
+
+  async function loadWaitlist() {
+    if (!root) return;
+    try { renderWaitlist(await api('/registrations/waitlist/me?limit=20')); }
+    catch (error) {
+      const state = $('estado-lista-espera');
+      if (state) { state.hidden = false; state.textContent = 'Não foi possível carregar sua lista de espera.'; }
+    }
+  }
+
+  function openWaitlist(action) {
+    if (!action) return;
+    pendingWaitlistAction = action;
+    text('descricao-lista-espera', `A ação “${action.title || 'selecionada'}” está lotada. Ao entrar na lista, sua posição será definida pela ordem de solicitação.`);
+    text('mensagem-lista-espera', '');
+    $('dialog-lista-espera')?.showModal();
+  }
+
+  async function submitWaitlist(event) {
+    event.preventDefault();
+    if (event.submitter?.value !== 'confirm') { pendingWaitlistAction = null; $('dialog-lista-espera')?.close(); return; }
+    if (!pendingWaitlistAction || submitting) return;
+    submitting = true;
+    const button = root?.querySelector('[data-testid="confirm-waitlist"]');
+    if (button) button.disabled = true;
+    try {
+      const entry = await api(`/registrations/actions/${encodeURIComponent(pendingWaitlistAction.id)}/waitlist`, { method: 'POST' });
+      $('dialog-lista-espera')?.close();
+      notify(`Você entrou na lista de espera${Number.isInteger(entry.position) ? ` na posição ${entry.position}` : ''}.`, 'sucesso');
+      pendingWaitlistAction = null;
+      await loadWaitlist();
+    } catch (error) { text('mensagem-lista-espera', error.message); }
+    finally { submitting = false; if (button?.isConnected) button.disabled = false; }
   }
 
   function renderHistory(payload) {
@@ -278,9 +357,13 @@ import {
     if (button) button.disabled = true;
     let created = 0;
     const errors = [];
+    const queueableActions = [];
     for (const id of [...selected]) {
       try { await api(`/registrations/actions/${encodeURIComponent(id)}`, { method: 'POST' }); created++; }
-      catch (error) { errors.push(error.message); }
+      catch (error) {
+        errors.push(error.message);
+        if (error.code === 'WAITLIST_AVAILABLE') queueableActions.push(actions.find(action => action.id === id));
+      }
     }
     submitting = false;
     if (button?.isConnected) button.disabled = false;
@@ -289,6 +372,9 @@ import {
       $('dialog-seletor-acoes')?.close(); selected.clear(); page = 1;
       await loadHistory();
     }
+    // Joining is always an explicit participant choice; the API never adds a
+    // person to the queue merely because a direct enrollment was unavailable.
+    if (queueableActions.length) openWaitlist(queueableActions[0]);
   }
 
   function exportPage() {
@@ -328,6 +414,7 @@ import {
     root.querySelectorAll('[data-inscricao-action="close-details"]').forEach((button) => button.addEventListener('click', () => $('dialog-detalhes-inscricao')?.close()));
     root.querySelectorAll('[data-inscricao-action="export"]').forEach((button) => button.addEventListener('click', exportPage));
     root.querySelectorAll('[data-inscricao-action="refresh"]').forEach((button) => button.addEventListener('click', busyHandler(loadHistory)));
+    root.querySelectorAll('[data-inscricao-action="refresh-waitlist"]').forEach((button) => button.addEventListener('click', busyHandler(loadWaitlist)));
     root.querySelectorAll('[data-inscricao-filter]').forEach((button) => button.addEventListener('click', busyHandler(() => {
       if (button.hidden) return;
       root.querySelectorAll('[data-inscricao-filter]').forEach((other) => {
@@ -361,6 +448,9 @@ import {
     $('form-seletor-acoes')?.addEventListener('submit', busyHandler(submitRegistration));
     $('dialog-cancelar-inscricao').addEventListener('cancel', event => { if (submitting) event.preventDefault(); });
     $('form-confirmar-cancelamento')?.addEventListener('submit', busyHandler(submitCancellation));
+    $('form-confirmar-lista-espera')?.addEventListener('submit', busyHandler(submitWaitlist));
+    $('dialog-lista-espera')?.addEventListener('cancel', event => { if (submitting) event.preventDefault(); else pendingWaitlistAction = null; });
     await loadHistory();
+    await loadWaitlist();
   };
 })();

@@ -1,6 +1,6 @@
 import { assertDraftOwner, manageableEvents } from './event-visibility';
 import { readCoverPlaceholder } from './cover-placeholder';
-import { Prisma } from '../../generated/prisma/client';
+import { Prisma, WaitlistStatus } from '../../generated/prisma/client';
 import {
   BadRequestException,
   ConflictException,
@@ -19,6 +19,7 @@ import { UpdateEventDto } from './dto/update-event.dto';
 import { EventQueryDto } from './dto/event-query.dto';
 import { effectiveEventStatus, validateEventRules } from './event-rules';
 import { isTransactionConflict } from '../../common/transaction-conflict';
+import { promoteWaitingEntries } from '../registrations/waitlist-policy';
 
 type AuthUser = { id?: string; sub?: string; role: UserRole };
 
@@ -27,6 +28,8 @@ export class EventsService {
   constructor(private readonly prisma: PrismaService) {}
 
   private lifecycleTimer?: ReturnType<typeof setInterval>;
+  private lifecycleRunning = false;
+  private waitlistCursor: string | undefined;
   onModuleInit() {
     if (process.env.MOCK_MODE === 'true') return;
     // Reconciliacao idempotente, inclusive apos reinicio; nunca ressuscita estados finais.
@@ -38,6 +41,9 @@ export class EventsService {
   }
   onModuleDestroy() { if (this.lifecycleTimer) clearInterval(this.lifecycleTimer); }
   async synchronizeLifecycle(now = new Date()) {
+    if (this.lifecycleRunning) return;
+    this.lifecycleRunning = true;
+    try {
     await this.prisma.event.updateMany({
       where: { status: { in: [EventStatus.PUBLICADO, EventStatus.EM_ANDAMENTO] }, endDate: { lte: now } },
       data: { status: EventStatus.ENCERRADO, closedAt: now },
@@ -46,6 +52,32 @@ export class EventsService {
       where: { status: EventStatus.PUBLICADO, startDate: { lte: now }, endDate: { gt: now } },
       data: { status: EventStatus.EM_ANDAMENTO },
     });
+    // Reuse this existing periodic reconciliation: expire requests whose
+    // deadlines passed and drain bounded queues after interrupted releases.
+    await this.prisma.waitlistEntry.updateMany({
+      where: { status: WaitlistStatus.WAITING, action: { OR: [
+        { status: { not: ActionStatus.ATIVA } }, { startDate: { lte: now } },
+        { event: { OR: [{ status: { in: [EventStatus.CANCELADO, EventStatus.ENCERRADO] } }, { endDate: { lte: now } }, { registrationEndDate: { lte: now } }] } },
+      ] } },
+      data: { status: WaitlistStatus.SKIPPED, reason: 'A ação ou o período de inscrição não está mais disponível.' },
+    });
+    const events = await this.prisma.event.findMany({ where: {
+      ...(this.waitlistCursor ? { id: { gt: this.waitlistCursor } } : {}),
+      actions: { some: { waitlistEntries: { some: { status: WaitlistStatus.WAITING } } } },
+    }, select: { id: true }, orderBy: { id: 'asc' }, take: 20 });
+    this.waitlistCursor = events.length === 20 ? events[events.length - 1].id : undefined;
+    for (const event of events) {
+      try {
+        await this.prisma.$transaction(async tx => {
+          await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${event.id} FOR UPDATE`;
+          await promoteWaitingEntries(tx, event.id, now);
+        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, maxWait: 5000, timeout: 10000 });
+      } catch (error) {
+        if (!isTransactionConflict(error)) console.error('Falha na reconciliação da lista de espera.');
+        // The next lifecycle pass retries bounded work without blocking others.
+      }
+    }
+    } finally { this.lifecycleRunning = false; }
   }
 
   private rnFields(dto: CreateEventDto | UpdateEventDto) {
@@ -506,7 +538,7 @@ export class EventsService {
       );
     }
 
-    return tx.event.update({
+    const updated = await tx.event.update({
       where: { id },
       data: {
         ...this.rnFields(dto),
@@ -530,6 +562,10 @@ export class EventsService {
         actions: true,
       },
     });
+    if (dto.totalCapacity !== undefined || dto.registrationStartDate !== undefined || dto.registrationEndDate !== undefined) {
+      await promoteWaitingEntries(tx, id);
+    }
+    return updated;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }).catch((error: unknown) => {
       if (isTransactionConflict(error)) throw new ConflictException('Evento alterado simultaneamente. Tente novamente.');
       throw error;
@@ -602,15 +638,29 @@ export class EventsService {
       );
     }
 
-    return this.prisma.event.update({
+    return this.finishEvent(id, EventStatus.CANCELADO);
+  }
+
+  private async finishEvent(id: string, status: EventStatus) {
+    return this.prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${id} FOR UPDATE`;
+      const current = await tx.event.findUnique({ where: { id }, select: { status: true, endDate: true } });
+      if (!current || (status === EventStatus.CANCELADO && [EventStatus.CANCELADO, EventStatus.ENCERRADO].includes(current.status as never)) || (status === EventStatus.ENCERRADO && (!([EventStatus.PUBLICADO, EventStatus.EM_ANDAMENTO, EventStatus.ENCERRADO].includes(current.status as never)) || current.endDate > new Date()))) {
+        throw new ConflictException('O evento não está disponível para esta alteração.');
+      }
+      const now = new Date();
+      const updated = await tx.event.update({
       where: { id },
-      data: {
-        status: EventStatus.CANCELADO,
-        canceledAt: new Date(),
-      },
-      include: {
-        actions: true,
-      },
+        data: { status, ...(status === EventStatus.CANCELADO ? { canceledAt: now } : { closedAt: now }) },
+        include: { actions: true },
+      });
+      await tx.waitlistEntry.updateMany({ where: { action: { eventId: id }, status: WaitlistStatus.WAITING }, data: {
+        status: WaitlistStatus.SKIPPED, reason: 'O evento foi cancelado ou encerrado.',
+      } });
+      return updated;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }).catch((error: unknown) => {
+      if (isTransactionConflict(error)) throw new ConflictException('Evento alterado simultaneamente. Tente novamente.');
+      throw error;
     });
   }
 
@@ -635,15 +685,6 @@ export class EventsService {
       );
     }
 
-    return this.prisma.event.update({
-      where: { id },
-      data: {
-        status: EventStatus.ENCERRADO,
-        closedAt: new Date(),
-      },
-      include: {
-        actions: true,
-      },
-    });
+    return this.finishEvent(id, EventStatus.ENCERRADO);
   }
 }

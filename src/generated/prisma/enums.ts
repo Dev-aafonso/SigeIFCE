@@ -45,3 +45,13 @@ export const RegistrationStatus = {
 } as const
 
 export type RegistrationStatus = (typeof RegistrationStatus)[keyof typeof RegistrationStatus]
+
+
+export const WaitlistStatus = {
+  WAITING: 'WAITING',
+  PROMOTED: 'PROMOTED',
+  CANCELLED: 'CANCELLED',
+  SKIPPED: 'SKIPPED'
+} as const
+
+export type WaitlistStatus = (typeof WaitlistStatus)[keyof typeof WaitlistStatus]

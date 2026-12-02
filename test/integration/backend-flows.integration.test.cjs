@@ -196,6 +196,7 @@ test('fluxos integrados do backend no PostgreSQL isolado', async (t) => {
         [crypto.randomUUID(), 'Admin de teste', adminEmail, 'ADMIN', ctx.organizerId],
       );
       const admin = agent();
+      ctx.admin = admin;
       expectStatus(await admin.post('/auth/login').send({ email: adminEmail, password: organizerPassword }), [200, 201], 'Login do administrador');
       for (const viewer of [ctx.secondOrganizer, admin]) {
         const drafts = await viewer.get('/events/manageable/drafts');
@@ -613,7 +614,7 @@ test('fluxos integrados do backend no PostgreSQL isolado', async (t) => {
     }
   });
 
-  await t.test('QA-03/04: última vaga concorrente, sobreposição e horários adjacentes', async () => {
+  await t.test('QA-03/04: última vaga concorrente, sobreposição e horários adjacentes', async (t) => {
     // Reuse the ordinary authenticated test sessions; the login/register rate
     // limits remain enabled and are shared by the integration scenarios.
     const organizer = ctx.organizer;
@@ -636,5 +637,54 @@ test('fluxos integrados do backend no PostgreSQL isolado', async (t) => {
     expectStatus(await participants[winner].post(`/registrations/actions/${actions[2]}`).send({}), [200, 201], 'Horário adjacente');
     const count = await db.query('SELECT COUNT(*)::int AS total FROM "Registration" WHERE "actionId" = $1 AND status = $2', [actions[0], 'ACTIVE']);
     assert.equal(count.rows[0].total, 1);
+
+    await t.test('QA-04: fila opt-in, consulta do titular e promoção ao liberar vaga', async () => {
+      const waitingClient = participants[1 - winner];
+      const activeClient = participants[winner];
+      const waitPath = `/registrations/actions/${actions[0]}/waitlist`;
+      const queued = await waitingClient.post(waitPath).send({}).timeout({ deadline: 15000 });
+      expectStatus(queued, [200, 201], 'Entrada na fila de espera');
+      assert.equal(queued.body.status, 'WAITING');
+      assert.equal(queued.body.position, 1);
+
+      const ownList = await waitingClient.get('/registrations/waitlist/me').timeout({ deadline: 15000 });
+      expectStatus(ownList, 200, 'Fila do participante');
+      assert.ok(ownList.body.data.some(entry => entry.actionId === actions[0] && entry.status === 'WAITING' && entry.position === 1));
+      const otherList = await activeClient.get('/registrations/waitlist/me').timeout({ deadline: 15000 });
+      expectStatus(otherList, 200, 'Fila do outro participante');
+      assert.ok(!otherList.body.data.some(entry => entry.actionId === actions[0]));
+
+      expectStatus(await activeClient.delete(`/registrations/actions/${actions[0]}`).timeout({ deadline: 15000 }), [200, 202], 'Liberação de vaga');
+      const promoted = await db.query('SELECT w.status, r.status AS registration_status FROM "WaitlistEntry" w JOIN "Registration" r ON r."actionId" = w."actionId" AND r."userId" = w."userId" WHERE w.id = $1', [queued.body.id]);
+      assert.equal(promoted.rows[0]?.status, 'PROMOTED');
+      assert.equal(promoted.rows[0]?.registration_status, 'ACTIVE');
+      const occupancy = await db.query('SELECT COUNT(*)::int AS total FROM "Registration" WHERE "actionId" = $1 AND status = $2', [actions[0], 'ACTIVE']);
+      assert.equal(occupancy.rows[0].total, 1, 'Promoção deve respeitar a capacidade');
+
+      const leavePath = `/registrations/actions/${actions[2]}/waitlist`;
+      const waitingAgain = await waitingClient.post(leavePath).send({}).timeout({ deadline: 15000 });
+      expectStatus(waitingAgain, [200, 201], 'Entrada em outra fila');
+      expectStatus(await waitingClient.delete(leavePath).timeout({ deadline: 15000 }), [200, 202], 'Saída voluntária da fila');
+      expectStatus(await activeClient.delete(`/registrations/actions/${actions[2]}`).timeout({ deadline: 15000 }), [200, 202], 'Liberação após saída da fila');
+      const cancelled = await db.query('SELECT status FROM "WaitlistEntry" WHERE id = $1', [waitingAgain.body.id]);
+      assert.equal(cancelled.rows[0]?.status, 'CANCELLED');
+      const unoccupied = await db.query('SELECT COUNT(*)::int AS total FROM "Registration" WHERE "actionId" = $1 AND status = $2', [actions[2], 'ACTIVE']);
+      assert.equal(unoccupied.rows[0].total, 0, 'Saída voluntária não pode gerar inscrição');
+    });
+
+    await t.test('QA-02: histórico administrativo persistente disponível apenas para administrador', async () => {
+      assert.ok(ctx.admin, 'Sessão administrativa de homologação ausente');
+      expectStatus(await organizer.post(`/events/${event.body.id}/publish`), 409, 'Operação administrativa rejeitada');
+      expectStatus(await organizer.get('/audit-logs'), 403, 'Auditoria restrita');
+      const listing = await ctx.admin.get('/audit-logs').query({ actorId: ctx.organizerId, limit: 25 });
+      expectStatus(listing, 200, 'Consulta administrativa de auditoria');
+      assert.ok(Array.isArray(listing.body.data));
+      const publishRecords = listing.body.data.filter(entry => entry.targetId === event.body.id && entry.route.endsWith('/publish') && entry.method === 'POST');
+      assert.ok(publishRecords.some(entry => entry.outcome === 'success' && [200, 201].includes(entry.statusCode)));
+      assert.ok(publishRecords.some(entry => entry.outcome === 'failure' && entry.statusCode === 409));
+      const rows = await db.query('SELECT COUNT(*)::int AS total FROM "AuditLog" WHERE "actorId" = $1 AND "targetId" = $2', [ctx.organizerId, event.body.id]);
+      assert.ok(rows.rows[0].total >= 2, 'Auditoria deve persistir os resultados');
+      assert.ok(publishRecords.every(entry => !Object.hasOwn(entry, 'body') && !Object.hasOwn(entry, 'headers')));
+    });
   });
 });

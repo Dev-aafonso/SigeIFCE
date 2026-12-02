@@ -13,6 +13,7 @@
       <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-seguranca" aria-controls="config-seguranca" aria-selected="false" tabindex="-1">Segurança</button>
       <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-notificacoes" aria-controls="config-notificacoes" aria-selected="false" tabindex="-1">Notificações</button>
       <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-aparencia" aria-controls="preferencia-tema-sige" aria-selected="false" tabindex="-1">Aparência</button>
+      <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-auditoria" aria-controls="config-auditoria" aria-selected="false" tabindex="-1" hidden>Auditoria</button>
       <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-sobre" aria-controls="config-sobre" aria-selected="false" tabindex="-1">Sobre</button>
     </div>
     <div class="sige-config__content">
@@ -44,6 +45,30 @@
           <label class="sige-config__option"><input type="radio" name="sige-config-theme" value="auto"><span><strong>Automático</strong><small>Acompanha a preferência do sistema operacional</small></span></label>
         </fieldset>
         <p id="sige-config-feedback" class="sige-config__feedback" role="status" aria-live="polite"></p>
+      </section>
+      <section id="config-auditoria" class="sige-config__card" role="tabpanel" aria-labelledby="aba-config-auditoria" tabindex="0" hidden>
+        <div class="sige-config__section-head"><h3>Auditoria administrativa</h3><p>Consulte o histórico de operações administrativas. Os registros são somente para leitura e não contêm senhas, conteúdo enviado ou detalhes de erros.</p></div>
+        <form class="sige-config__form" id="filtro-config-auditoria" aria-label="Filtros da auditoria">
+          <label>Perfil responsável<select name="actorRole"><option value="">Todos</option><option value="ADMIN">Administrador</option><option value="ORGANIZADOR">Organizador</option><option value="PROFESSOR">Professor</option></select></label>
+          <label>Identificador do responsável<input name="actorId" autocomplete="off" maxlength="128" pattern="[A-Za-z0-9_\-]+" placeholder="Identificador exato, opcional"></label>
+          <label>Resultado<select name="outcome"><option value="">Todos</option><option value="success">Sucesso</option><option value="failure">Falha</option></select></label>
+          <button type="submit">Filtrar registros</button>
+        </form>
+        <p id="config-auditoria-status" class="sige-config__feedback" role="status" aria-live="polite">Nenhuma consulta realizada.</p>
+        <div class="tabela-relatorios-wrapper" role="region" tabindex="0" aria-label="Tabela de registros de auditoria">
+          <table class="tabela-relatorios">
+            <caption>Histórico de operações (horário de Fortaleza)</caption>
+            <thead><tr><th scope="col">Data e hora</th><th scope="col">Responsável</th><th scope="col">Operação</th><th scope="col">Registro afetado</th><th scope="col">Resultado</th><th scope="col">Duração</th></tr></thead>
+            <tbody id="config-auditoria-registros"></tbody>
+          </table>
+        </div>
+        <div class="sige-config__form" aria-label="Paginação da auditoria">
+          <div class="paginacao-inscricoes">
+            <button id="config-auditoria-anterior" type="button" disabled>Anterior</button>
+            <span id="config-auditoria-pagina" aria-live="polite">Página 1</span>
+            <button id="config-auditoria-proxima" type="button" disabled>Próxima</button>
+          </div>
+        </div>
       </section>
       <section id="config-sobre" class="sige-config__card" role="tabpanel" aria-labelledby="aba-config-sobre" tabindex="0" hidden>
         <div class="sige-config__section-head">

@@ -17,6 +17,7 @@ describe('Auditoria ERS: capacidade de acoes', () => {
     $queryRaw: jest.fn(),
     action: { findUnique: jest.fn(), update: jest.fn() },
     registration: { count: jest.fn(), findFirst: jest.fn() },
+    waitlistEntry: { findFirst: jest.fn(), updateMany: jest.fn() },
   };
   const db = {
     action: { findUnique: jest.fn(), update: jest.fn() },
@@ -35,6 +36,7 @@ describe('Auditoria ERS: capacidade de acoes', () => {
     } as never);
     tx.registration.count.mockResolvedValue(6 as never);
     tx.registration.findFirst.mockResolvedValue(null as never);
+    tx.waitlistEntry.findFirst.mockResolvedValue(null as never);
     tx.action.update.mockResolvedValue({ id: 'action-1', capacity: 6 } as never);
     db.$transaction.mockImplementation((async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx)) as never);
   });
@@ -44,7 +46,8 @@ describe('Auditoria ERS: capacidade de acoes', () => {
     await expect(service.update('action-1', { capacity: 5 }, manager))
       .rejects.toBeInstanceOf(ConflictException);
     expect(tx.action.update).not.toHaveBeenCalled();
-    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+    // A capacidade compartilhada do evento e a ação são bloqueadas nessa ordem.
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(2);
   });
 
   it('aceita capacidade igual a ocupacao atual', async () => {

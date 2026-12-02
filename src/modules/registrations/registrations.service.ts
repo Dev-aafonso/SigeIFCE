@@ -10,10 +10,13 @@ import {
   EventStatus,
   Prisma,
   RegistrationStatus,
+  WaitlistStatus,
 } from '../../generated/prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { RegistrationQueryDto } from './dto/registration-query.dto';
+import { WaitlistQueryDto } from './dto/waitlist-query.dto';
 import { isTransactionConflict } from '../../common/transaction-conflict';
+import { actionUnavailable, enrollmentActionSelect, eventHasCapacity, hasScheduleConflict, promoteWaitingEntries, queuePosition, waitlistSelect } from './waitlist-policy';
 
 type RegistrationResult = {
   id: string;
@@ -38,6 +41,94 @@ export class RegistrationsService {
   private readonly maxTransactionRetries = 3;
 
   constructor(private readonly prisma: PrismaService) {}
+
+  private async queueTransaction<T>(operation: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    for (let attempt = 0; attempt < this.maxTransactionRetries; attempt += 1) {
+      try {
+        return await this.prisma.$transaction(operation, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, maxWait: 5000, timeout: 10000 });
+      } catch (error) {
+        if (isTransactionConflict(error) && attempt < this.maxTransactionRetries - 1) {
+          await new Promise(resolve => setTimeout(resolve, 50 * 2 ** attempt));
+          continue;
+        }
+        if (isTransactionConflict(error)) throw new ConflictException('Conflito concorrente. Tente novamente.');
+        throw error;
+      }
+    }
+    throw new ConflictException('Não foi possível concluir a operação.');
+  }
+
+  /** Keep action capacity and unique-participant event capacity under one lock. */
+  private async lockQueueAction(tx: Prisma.TransactionClient, actionId: string) {
+    const located = await tx.action.findUnique({ where: { id: actionId }, select: { eventId: true } });
+    if (!located) throw new NotFoundException('Ação não encontrada.');
+    await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${located.eventId} FOR UPDATE`;
+    const locked = await tx.$queryRaw<Array<{ id: string }>>`SELECT "id" FROM "Action" WHERE "id" = ${actionId} FOR UPDATE`;
+    if (!locked.length) throw new NotFoundException('Ação não encontrada.');
+    const action = await tx.action.findUnique({ where: { id: actionId }, select: enrollmentActionSelect });
+    if (!action) throw new NotFoundException('Ação não encontrada.');
+    return action;
+  }
+
+  async listWaitlistMine(userId: string, query: WaitlistQueryDto = new WaitlistQueryDto()) {
+    if (!userId?.trim()) throw new BadRequestException('Usuário autenticado não identificado.');
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    return this.prisma.$transaction(async tx => {
+      const where = { userId };
+      const [entries, total] = await Promise.all([
+        tx.waitlistEntry.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: (page - 1) * limit, take: limit, select: waitlistSelect }),
+        tx.waitlistEntry.count({ where }),
+      ]);
+      const data = await Promise.all(entries.map(async entry => ({ ...entry, position: await queuePosition(tx, entry) })));
+      return { data, total, page, limit, pages: Math.max(1, Math.ceil(total / limit)) };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+  }
+
+  async joinWaitlist(userId: string, actionId: string) {
+    if (!userId || !actionId) throw new BadRequestException('Usuário e ação são obrigatórios.');
+    return this.queueTransaction(async tx => {
+      const action = await this.lockQueueAction(tx, actionId);
+      const now = new Date();
+      if (actionUnavailable(action, now) || (action.event.registrationStartDate && action.event.registrationStartDate > now)) {
+        throw new ConflictException('A ação não está disponível para inscrições ou lista de espera.');
+      }
+      const who = await tx.user.findUnique({ where: { id: userId }, select: { isActive: true } });
+      if (!who?.isActive) throw new ConflictException('Conta indisponível para inscrições.');
+      const pair = { userId_actionId: { userId, actionId } };
+      const [previous, queued] = await Promise.all([
+        tx.registration.findUnique({ where: pair, select: { id: true } }),
+        tx.waitlistEntry.findUnique({ where: pair, select: { id: true, status: true } }),
+      ]);
+      if (previous) throw new ConflictException('Já existe uma inscrição registrada para esta ação.');
+      if (queued?.status === WaitlistStatus.WAITING) throw new ConflictException('Você já está na lista de espera desta ação.');
+      if (await hasScheduleConflict(tx, action, userId)) throw new ConflictException('Você já possui uma inscrição em outra ação com horário conflitante.');
+      const occupied = await tx.registration.count({ where: { actionId, status: RegistrationStatus.ACTIVE } });
+      const free = occupied < action.capacity && await eventHasCapacity(tx, action, userId);
+      const existingQueue = await tx.waitlistEntry.findFirst({ where: { actionId, status: WaitlistStatus.WAITING }, select: { id: true } });
+      if (free && !existingQueue) throw new ConflictException({ message: 'Ainda existem vagas disponíveis. Realize a inscrição diretamente.', code: 'REGISTRATION_AVAILABLE' });
+      // Rejoining after leaving/revalidation always goes to the end of the queue.
+      await tx.waitlistEntry.upsert({ where: pair, create: { userId, actionId }, update: { status: WaitlistStatus.WAITING, createdAt: now, promotedAt: null, cancelledAt: null, reason: null } });
+      if (free) await promoteWaitingEntries(tx, action.eventId, now);
+      const entry = await tx.waitlistEntry.findUniqueOrThrow({ where: pair, select: waitlistSelect });
+      return { ...entry, position: await queuePosition(tx, entry) };
+    });
+  }
+
+  async leaveWaitlist(userId: string, actionId: string) {
+    if (!userId || !actionId) throw new BadRequestException('Usuário e ação são obrigatórios.');
+    return this.queueTransaction(async tx => {
+      const action = await this.lockQueueAction(tx, actionId);
+      const pair = { userId_actionId: { userId, actionId } };
+      const entry = await tx.waitlistEntry.findUnique({ where: pair });
+      if (!entry) throw new NotFoundException('Solicitação de lista de espera não encontrada.');
+      if (entry.status !== WaitlistStatus.WAITING) throw new ConflictException('Esta solicitação não está mais aguardando vaga.');
+      const now = new Date();
+      const updated = await tx.waitlistEntry.update({ where: pair, data: { status: WaitlistStatus.CANCELLED, cancelledAt: now }, select: waitlistSelect });
+      await promoteWaitingEntries(tx, action.eventId, now);
+      return { ...updated, position: null };
+    });
+  }
 
   /** Histórico paginado e pesquisável, sempre limitado ao titular do token. */
   async listMine(userId: string, query: RegistrationQueryDto) {
@@ -170,7 +261,7 @@ export class RegistrationsService {
                 select: { userId: true }, distinct: ['userId'],
               });
               if (!participants.some((participant) => participant.userId === userId) && participants.length >= action.event.totalCapacity) {
-                throw new ConflictException('Nao ha vagas para novos participantes neste evento.');
+                throw new ConflictException({ message: 'Nao ha vagas para novos participantes neste evento.', code: 'WAITLIST_AVAILABLE' });
               }
             }
             if (
@@ -236,8 +327,14 @@ export class RegistrationsService {
 
             if (activeRegistrations >= action.capacity) {
               throw new ConflictException(
-                'N\u00e3o h\u00e1 vagas dispon\u00edveis para esta a\u00e7\u00e3o.',
+                { message: 'N\u00e3o h\u00e1 vagas dispon\u00edveis para esta a\u00e7\u00e3o.', code: 'WAITLIST_AVAILABLE' },
               );
+            }
+
+            // A temporarily free seat belongs to the queue before it can be
+            // offered to someone who does not yet have a waiting request.
+            if (await tx.waitlistEntry.findFirst({ where: { actionId, status: WaitlistStatus.WAITING }, select: { id: true } })) {
+              throw new ConflictException({ message: 'Esta ação possui lista de espera. Aguarde a ordem de atendimento.', code: 'WAITLIST_AVAILABLE' });
             }
 
             try {
@@ -307,6 +404,8 @@ export class RegistrationsService {
             throw new NotFoundException('Inscricao nao encontrada para esta acao.');
           }
 
+          const queuedAction = await this.lockQueueAction(tx, actionId);
+
           // Exatamente a mesma linha bloqueada pelo registro de presenca.
           const locked = await tx.$queryRaw<Array<{ id: string }>>`
             SELECT "id" FROM "Registration" WHERE "id" = ${located.id} FOR UPDATE
@@ -347,7 +446,7 @@ export class RegistrationsService {
             throw new ConflictException('Nao e possivel cancelar uma inscricao com certificado emitido.');
           }
 
-          return tx.registration.update({
+          const cancelled = await tx.registration.update({
             where: { id: registration.id },
             data: { status: RegistrationStatus.CANCELLED, cancelledAt: new Date() },
             select: {
@@ -355,6 +454,8 @@ export class RegistrationsService {
               createdAt: true, updatedAt: true, cancelledAt: true,
             },
           });
+          await promoteWaitingEntries(tx, queuedAction.eventId);
+          return cancelled;
         }, {
           isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
           maxWait: 5000,

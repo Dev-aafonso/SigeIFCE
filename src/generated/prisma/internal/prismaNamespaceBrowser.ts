@@ -57,6 +57,8 @@ export const ModelName = {
   EventCover: 'EventCover',
   Action: 'Action',
   Registration: 'Registration',
+  WaitlistEntry: 'WaitlistEntry',
+  AuditLog: 'AuditLog',
   Presence: 'Presence',
   Certificate: 'Certificate',
   NotificationRead: 'NotificationRead',
@@ -175,6 +177,37 @@ export const RegistrationScalarFieldEnum = {
 } as const
 
 export type RegistrationScalarFieldEnum = (typeof RegistrationScalarFieldEnum)[keyof typeof RegistrationScalarFieldEnum]
+
+
+export const WaitlistEntryScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  actionId: 'actionId',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  promotedAt: 'promotedAt',
+  cancelledAt: 'cancelledAt',
+  reason: 'reason'
+} as const
+
+export type WaitlistEntryScalarFieldEnum = (typeof WaitlistEntryScalarFieldEnum)[keyof typeof WaitlistEntryScalarFieldEnum]
+
+
+export const AuditLogScalarFieldEnum = {
+  id: 'id',
+  actorId: 'actorId',
+  actorRole: 'actorRole',
+  method: 'method',
+  route: 'route',
+  targetId: 'targetId',
+  outcome: 'outcome',
+  statusCode: 'statusCode',
+  durationMs: 'durationMs',
+  createdAt: 'createdAt'
+} as const
+
+export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
 
 
 export const PresenceScalarFieldEnum = {
