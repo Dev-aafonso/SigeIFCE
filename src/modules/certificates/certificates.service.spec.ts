@@ -4,7 +4,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -244,6 +244,25 @@ describe('CertificatesService (modelo por inscrição)', () => {
 
     expect(result.valid).toBe(false);
     expect(result.message).toMatch(/revogado/i);
+    expect(result.certificate).toBeUndefined();
+  });
+
+  it('valida um certificado consolidado sem ação vinculada e mantém escopo público limitado', async () => {
+    prisma.certificate.findUnique.mockResolvedValue(makeCertificateRecord({ scope: 'EVENT', action: null, certifiedMinutes: 90 }));
+    const result = await service.validateCode('  sige-abc123  ');
+    expect(result.valid).toBe(true);
+    expect(result.certificate).toMatchObject({ scope: 'EVENT', actionTitle: null, actionStartDate: null, actionEndDate: null, certifiedMinutes: 90, certifiedHours: 1.5 });
+    expect(result.certificate).not.toHaveProperty('id');
+    expect(result.certificate).not.toHaveProperty('userId');
+    expect(result.certificate).not.toHaveProperty('email');
+    expect(result.certificate).not.toHaveProperty('filePath');
+    expect(prisma.certificate.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { validationCode: 'SIGE-ABC123' } }));
+  });
+
+  it('preserva o certificado legado e distingue documento de ação', async () => {
+    prisma.certificate.findUnique.mockResolvedValue(makeCertificateRecord());
+    const result = await service.validateCode('SIGE-ABC123');
+    expect(result.certificate).toMatchObject({ scope: 'ACTION', actionTitle: 'Oficina de teste', certifiedMinutes: 120 });
   });
 
   it('baixa PDF persistido sem depender de arquivo local', async () => {
@@ -256,6 +275,38 @@ describe('CertificatesService (modelo por inscrição)', () => {
   it('nega acesso ao PDF persistido a outro participante', async () => {
     prisma.certificate.findUnique.mockResolvedValue(makeCertificateRecord({ pdf: { data: new Uint8Array([1, 2]) } }));
     await expect(service.download('certificate-1', { id: 'other', role: UserRole.ALUNO })).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('nega o download de documento revogado mesmo quando o PDF está armazenado', async () => {
+    prisma.certificate.findUnique.mockResolvedValue(makeCertificateRecord({ revokedAt: new Date(), pdf: { data: new Uint8Array([1, 2]) } }));
+    await expect(service.download('certificate-1', { id: 'user-1', role: UserRole.ALUNO })).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('permite download legado pelo gestor responsável e preserva o arquivo original', async () => {
+    const data = Buffer.from('%PDF-legado-teste');
+    await mkdir(join(tempRoot, 'storage', 'certificates'), { recursive: true });
+    await writeFile(join(tempRoot, 'storage', 'certificates', 'SIGE-ABC123.pdf'), data);
+    prisma.certificate.findUnique.mockResolvedValue(makeCertificateRecord({ pdf: null }));
+    const result = await service.download('certificate-1', { id: 'organizer-1', role: UserRole.ORGANIZADOR });
+    expect(result.buffer).toEqual(data);
+    expect(result.filename).toBe('certificado-SIGE-ABC123.pdf');
+  });
+
+  it('informa documento inexistente ou PDF legado indisponível', async () => {
+    prisma.certificate.findUnique.mockResolvedValueOnce(null);
+    await expect(service.download('missing', { id: 'user-1', role: UserRole.ALUNO })).rejects.toBeInstanceOf(NotFoundException);
+    prisma.certificate.findUnique.mockResolvedValueOnce(makeCertificateRecord({ pdf: null }));
+    await expect(service.download('certificate-1', { id: 'user-1', role: UserRole.ALUNO })).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('lista certificados exclusivos do titular, sem incluir o PDF nem dados de usuário', async () => {
+    prisma.certificate.findMany.mockResolvedValue([makeCertificateRecord({ user: undefined })]);
+    const result = await service.findMine('user-1');
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({ id: 'certificate-1', scope: 'ACTION', certifiedHours: 2, revoked: false });
+    expect(prisma.certificate.findMany).toHaveBeenCalledWith({ where: { userId: 'user-1' }, include: { event: true, action: true }, orderBy: { issuedAt: 'desc' } });
+    expect(result[0]).not.toHaveProperty('pdf');
+    expect(result[0]).not.toHaveProperty('filePath');
   });
 
 });

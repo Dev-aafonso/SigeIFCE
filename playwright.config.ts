@@ -1,6 +1,16 @@
 import { defineConfig } from '@playwright/test';
 
-const baseURL = 'http://127.0.0.1:3000';
+const qaDatabase = process.env.SIGE_E2E_DATABASE_URL;
+if (qaDatabase) {
+  const url = new URL(qaDatabase);
+  if (!['postgres:', 'postgresql:'].includes(url.protocol) ||
+      !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) ||
+      !/^\/sige_(?:e2e|qa)_[a-z0-9_]+$/i.test(url.pathname)) {
+    throw new Error('Os testes de navegador exigem um banco PostgreSQL local exclusivo de QA.');
+  }
+}
+const port = qaDatabase ? 55440 : 3000;
+const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: './test/e2e',
@@ -19,6 +29,7 @@ export default defineConfig({
   use: {
     baseURL,
     browserName: 'chromium',
+    channel: process.env.SIGE_E2E_BROWSER_CHANNEL || undefined,
     headless: true,
     actionTimeout: 10_000,
     navigationTimeout: 15_000,
@@ -28,11 +39,21 @@ export default defineConfig({
   // Inicia a aplicacao caso nao exista um servidor local. Reutiliza a instancia
   // ja iniciada durante o desenvolvimento, mas cria uma instancia nova no CI.
   webServer: {
-    command: 'npm run start:dev',
+    command: qaDatabase ? 'node dist/src/main.js' : 'npm run start:dev',
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !qaDatabase && !process.env.CI,
     timeout: 120_000,
     stdout: 'ignore',
     stderr: 'pipe',
+    ...(qaDatabase ? { env: {
+      PORT: String(port),
+      DATABASE_URL: qaDatabase,
+      DATABASE_URL_UNPOOLED: qaDatabase,
+      DOTENV_CONFIG_PATH: '__sige_e2e_no_dotenv__.missing',
+      MOCK_MODE: 'false',
+      NODE_ENV: 'test',
+      COOKIE_SECURE: 'false',
+      JWT_SECRET: 'isolated-browser-test-only-secret-32-characters',
+    } } : {}),
   },
 });

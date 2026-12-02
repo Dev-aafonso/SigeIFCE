@@ -165,3 +165,12 @@ As URLs canônicas da SPA são `/entrar`, `/cadastro`, `/escolher-perfil`, `/pai
 A regressão isolada de navegador passou em 26/26 testes. As duas falhas originais (certificados e participantes) foram resolvidas com a atualização das fixtures para o fluxo atual de pesquisa por nome de evento. Novos cenários verificam acesso direto, recarga, histórico, teclado em abas e modais, menu lateral mobile, recurso público de compartilhamento e larguras em tela de 390 px. Também foi verificado que o foco não é indevidamente transferido durante a conclusão assíncrona de um módulo.
 
 O resultado é da branch de trabalho, não da produção. A conformidade integral WCAG 2.2 AA, os índices Lighthouse e a aparência dos cards nas plataformas sociais ainda requerem homologação específica após a implantação. Nenhuma migração ou alteração de produção foi feita nessa implementação.
+
+## 10. Homologação de auditoria e lista de espera (02/12/2026)
+
+- **F01.** O histórico administrativo está disponível em Configurações → Auditoria para administradores. Registra data, responsável, operação, alvo e resultado das mutações catalogadas, com consulta paginada. Corpos de requisição, credenciais e detalhes dos erros ficam fora do histórico.
+- **F03.** A adesão à fila é voluntária e vinculada à ação. O titular pode consultar posição, situação e sair da fila. A promoção revalida horários, capacidade da ação e limite de participantes do evento na mesma transação.
+- **QA-08.** A homologação local passou em 25 verificações de integração HTTP e 35 testes de navegador. O CI agora inclui a regressão de navegador em PostgreSQL descartável e publica um relatório da cobertura do backend.
+- **QA-09.** O ensaio local aplicou as 19 migrações em um banco novo. Em um segundo ensaio, foram restaurados o backup da estrutura da `main` e um registro sintético. Apenas as duas novas migrações foram aplicadas, preservando o registro e a tabela de recuperação de senha.
+
+A auditoria npm das dependências de produção retornou zero alertas após a atualização de `cross-spawn` para 7.1.2. A meta de cobertura de 85%, a aferição de p95 e Lighthouse, a avaliação WCAG 2.2 AA e a verificação de restauração do backup do Neon seguem abertas.

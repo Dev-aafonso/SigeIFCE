@@ -46,6 +46,9 @@ type FakeTx = {
     count: (...args: unknown[]) => Promise<number>;
     create: (...args: unknown[]) => Promise<FakeRegistration>;
   };
+  waitlistEntry: {
+    findFirst: (...args: unknown[]) => Promise<{ id: string } | null>;
+  };
 };
 
 type FakePrisma = {
@@ -149,6 +152,11 @@ describe('RegistrationsService', () => {
 
           return createdRegistration;
         },
+      },
+      // A inscrição direta deve respeitar uma fila já existente. Este mock
+      // representa a fila vazia nos cenários históricos deste arquivo.
+      waitlistEntry: {
+        findFirst: async () => null,
       },
     };
 

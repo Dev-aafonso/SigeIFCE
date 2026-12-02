@@ -27,7 +27,12 @@ import {
   let historyRequest;
   let selectorSequence = 0;
   let selected = new Set();
+  let fullActionIds = new Set();
+  let queuedActionIds = new Set();
   let pendingCancel = null;
+  let pendingWaitlistAction = null;
+  let waitlistPage = 1;
+  let waitlistSequence = 0;
   let submitting = false;
 
   async function api(path, options = {}) {
@@ -39,7 +44,9 @@ import {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       const message = data.message || data.error || `Não foi possível concluir a operação (HTTP ${response.status}).`;
-      throw new Error(Array.isArray(message) ? message.join(' ') : message);
+      const error = new Error(Array.isArray(message) ? message.join(' ') : message);
+      error.code = typeof data.code === 'string' ? data.code : '';
+      throw error;
     }
     return data;
   }
@@ -56,6 +63,105 @@ import {
     if (root) root.setAttribute('aria-busy', String(busy));
     const refresh = root?.querySelector('[data-inscricao-action="refresh"]');
     if (refresh) refresh.disabled = busy;
+  }
+
+  const waitlistStatus = {
+    WAITING: 'Aguardando vaga', PROMOTED: 'Inscrição confirmada',
+    CANCELLED: 'Solicitação cancelada', SKIPPED: 'Não elegível',
+  };
+
+  function renderWaitlist(payload) {
+    const entries = Array.isArray(payload?.data) ? payload.data : [];
+    const table = $('lista-minha-lista-espera');
+    if (!table) return;
+    table.replaceChildren();
+    for (const entry of entries) {
+      const row = document.createElement('tr');
+      createCell(row, entry.action?.event?.title);
+      createCell(row, entry.action?.title);
+      createCell(row, entry.status === 'WAITING' && Number.isInteger(entry.position) ? `${entry.position}º` : '—');
+      const status = waitlistStatus[entry.status] || '—';
+      createCell(row, entry.reason ? `${status}. ${entry.reason}` : status);
+      const controls = document.createElement('div'); controls.className = 'sige-inscricao-controles';
+      if (entry.status === 'WAITING') {
+        const leave = document.createElement('button');
+        leave.type = 'button'; leave.className = 'botao-inscricao botao-inscricao-secundario';
+        leave.textContent = 'Sair da lista';
+        leave.addEventListener('click', busyHandler(async () => {
+          leave.disabled = true;
+          try {
+            await api(`/registrations/actions/${encodeURIComponent(entry.actionId)}/waitlist`, { method: 'DELETE' });
+            queuedActionIds.delete(entry.actionId);
+            notify('Solicitação removida da lista de espera.', 'sucesso');
+            await loadWaitlist(waitlistPage);
+            root?.querySelector('[data-inscricao-action="refresh-waitlist"]')?.focus();
+          } catch (error) { notify(error.message, 'erro'); }
+          finally { if (leave.isConnected) leave.disabled = false; }
+        }));
+        controls.append(leave);
+      }
+      createCell(row, controls);
+      table.append(row);
+    }
+    const empty = $('estado-lista-espera');
+    if (empty) {
+      empty.hidden = entries.length > 0;
+      empty.textContent = entries.length ? '' : 'Você não possui solicitações na lista de espera.';
+    }
+    waitlistPage = payload.page || 1;
+    const pages = Math.min(payload.pages || 1, 10000);
+    text('pagina-lista-espera', `Página ${waitlistPage} de ${pages}`);
+    $('lista-espera-anterior').disabled = waitlistPage <= 1;
+    $('lista-espera-proxima').disabled = waitlistPage >= pages;
+  }
+
+  async function loadWaitlist(targetPage = waitlistPage) {
+    if (!root) return;
+    const currentRoot = root;
+    const request = ++waitlistSequence;
+    try {
+      const result = await api(`/registrations/waitlist/me?limit=20&page=${targetPage}`, { cache: 'no-store' });
+      if (currentRoot.isConnected && request === waitlistSequence) renderWaitlist(result);
+    } catch {
+      if (!currentRoot.isConnected || request !== waitlistSequence) return;
+      const state = $('estado-lista-espera');
+      if (state) { state.hidden = false; state.textContent = 'Não foi possível carregar sua lista de espera.'; }
+    }
+  }
+
+  function openWaitlist(action) {
+    if (!action) return;
+    pendingWaitlistAction = action;
+    text('descricao-lista-espera', `A ação “${action.title || 'selecionada'}” está lotada. Ao entrar na lista, sua posição será definida pela ordem de solicitação.`);
+    text('mensagem-lista-espera', '');
+    $('dialog-lista-espera')?.showModal();
+  }
+
+  async function submitWaitlist(event) {
+    event.preventDefault();
+    if (submitting) return;
+    if (event.submitter?.value !== 'confirm') { pendingWaitlistAction = null; $('dialog-lista-espera')?.close(); return; }
+    if (!pendingWaitlistAction) return;
+    submitting = true;
+    const button = root?.querySelector('[data-testid="confirm-waitlist"]');
+    if (button) button.disabled = true;
+    try {
+      const actionId = pendingWaitlistAction.id;
+      const entry = await api(`/registrations/actions/${encodeURIComponent(actionId)}/waitlist`, { method: 'POST' });
+      $('dialog-lista-espera')?.close();
+      pendingWaitlistAction = null;
+      queuedActionIds.add(actionId);
+      const message = entry.status === 'PROMOTED'
+        ? 'Uma vaga foi liberada e sua inscrição foi confirmada.'
+        : `Você entrou na lista de espera${Number.isInteger(entry.position) ? ` na posição ${entry.position}` : ''}.`;
+      notify(message, 'sucesso');
+      text('mensagem-seletor-acoes', message);
+      renderActions();
+      $('busca-evento-inscricao')?.focus();
+      await loadWaitlist(1);
+      if (entry.status === 'PROMOTED') await loadHistory();
+    } catch (error) { text('mensagem-lista-espera', error.message); }
+    finally { submitting = false; if (button?.isConnected) button.disabled = false; }
   }
 
   function renderHistory(payload) {
@@ -234,6 +340,21 @@ import {
     if (!container) return;
     container.replaceChildren();
     for (const action of actions) {
+      if (fullActionIds.has(action.id)) {
+        const item = document.createElement('div');
+        item.className = 'cartao-certificado-item';
+        const title = document.createElement('span'); title.textContent = action.title;
+        const join = document.createElement('button');
+        join.type = 'button';
+        join.className = 'botao-inscricao botao-inscricao-secundario';
+        join.disabled = queuedActionIds.has(action.id);
+        join.textContent = join.disabled ? 'Solicitação registrada' : 'Entrar na lista de espera';
+        join.setAttribute('aria-label', `${join.textContent} — ${action.title}`);
+        join.addEventListener('click', () => openWaitlist(action));
+        item.append(title, join);
+        container.append(item);
+        continue;
+      }
       const label = document.createElement('label'); label.className = 'cartao-certificado-item';
       const input = document.createElement('input');
       input.type = 'checkbox'; input.value = action.id; input.checked = selected.has(action.id);
@@ -254,7 +375,7 @@ import {
   async function loadActions() {
     const eventId = $('seletor-evento-acoes')?.value;
     const sequence = ++selectorSequence;
-    selected.clear(); actions = []; renderActions();
+    selected.clear(); fullActionIds.clear(); actions = []; renderActions();
     if (!eventId) { text('mensagem-seletor-acoes', 'Escolha um evento para ver as atividades.'); return; }
     text('mensagem-seletor-acoes', 'Carregando ações...');
     try {
@@ -278,16 +399,36 @@ import {
     if (button) button.disabled = true;
     let created = 0;
     const errors = [];
+    const registered = new Set();
     for (const id of [...selected]) {
-      try { await api(`/registrations/actions/${encodeURIComponent(id)}`, { method: 'POST' }); created++; }
-      catch (error) { errors.push(error.message); }
+      try {
+        await api(`/registrations/actions/${encodeURIComponent(id)}`, { method: 'POST' });
+        registered.add(id);
+        selected.delete(id);
+        created++;
+      }
+      catch (error) {
+        errors.push(error.message);
+        if (error.code === 'WAITLIST_AVAILABLE') {
+          fullActionIds.add(id);
+          selected.delete(id);
+        }
+      }
     }
     submitting = false;
     if (button?.isConnected) button.disabled = false;
-    notify(`${created} inscrição(ões) realizada(s).${errors.length ? ' ' + errors.join(' ') : ''}`, errors.length ? 'erro' : 'sucesso');
+    const message = `${created} inscrição(ões) realizada(s).${errors.length ? ' ' + errors.join(' ') : ''}`;
+    notify(message, errors.length ? 'erro' : 'sucesso');
     if (created) {
-      $('dialog-seletor-acoes')?.close(); selected.clear(); page = 1;
+      page = 1;
+      if (!errors.length) $('dialog-seletor-acoes')?.close();
       await loadHistory();
+    }
+    if (errors.length) {
+      actions = actions.filter(action => !registered.has(action.id));
+      renderActions();
+      text('mensagem-seletor-acoes', message);
+      $('busca-evento-inscricao')?.focus();
     }
   }
 
@@ -305,7 +446,8 @@ import {
   window.inicializarModuloInscricoes = async () => {
     root = document.querySelector('.modulo-inscricoes');
     if (!root) return;
-    page = 1; activeFilter = 'ALL'; history = []; selected = new Set(); pendingCancel = null;
+    page = 1; waitlistPage = 1; activeFilter = 'ALL'; history = []; selected = new Set(); pendingCancel = null;
+    fullActionIds = new Set(); queuedActionIds = new Set();
     const searchInput = $('busca-inscricoes');
     const historyMenu = $('sugestoes-inscricoes');
     const eventInput = $('busca-evento-inscricao');
@@ -328,6 +470,9 @@ import {
     root.querySelectorAll('[data-inscricao-action="close-details"]').forEach((button) => button.addEventListener('click', () => $('dialog-detalhes-inscricao')?.close()));
     root.querySelectorAll('[data-inscricao-action="export"]').forEach((button) => button.addEventListener('click', exportPage));
     root.querySelectorAll('[data-inscricao-action="refresh"]').forEach((button) => button.addEventListener('click', busyHandler(loadHistory)));
+    root.querySelector('[data-inscricao-action="refresh-waitlist"]')?.addEventListener('click', busyHandler(() => loadWaitlist()));
+    $('lista-espera-anterior')?.addEventListener('click', busyHandler(() => loadWaitlist(waitlistPage - 1)));
+    $('lista-espera-proxima')?.addEventListener('click', busyHandler(() => loadWaitlist(waitlistPage + 1)));
     root.querySelectorAll('[data-inscricao-filter]').forEach((button) => button.addEventListener('click', busyHandler(() => {
       if (button.hidden) return;
       root.querySelectorAll('[data-inscricao-filter]').forEach((other) => {
@@ -361,6 +506,8 @@ import {
     $('form-seletor-acoes')?.addEventListener('submit', busyHandler(submitRegistration));
     $('dialog-cancelar-inscricao').addEventListener('cancel', event => { if (submitting) event.preventDefault(); });
     $('form-confirmar-cancelamento')?.addEventListener('submit', busyHandler(submitCancellation));
-    await loadHistory();
+    $('form-confirmar-lista-espera')?.addEventListener('submit', busyHandler(submitWaitlist));
+    $('dialog-lista-espera')?.addEventListener('cancel', event => { if (submitting) event.preventDefault(); else pendingWaitlistAction = null; });
+    await Promise.all([loadHistory(), loadWaitlist()]);
   };
 })();

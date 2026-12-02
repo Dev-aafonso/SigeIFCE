@@ -1,5 +1,29 @@
 import { test, expect } from '@playwright/test';
 
+test('participante consulta sua posição e pode sair da fila pelo teclado', async ({ page }) => {
+  const student = { id: 'aluno-1', email: 'aluno@example.test', role: 'ALUNO' };
+  await page.addInitScript(user => localStorage.setItem('sige_user', JSON.stringify(user)), student);
+  await page.route('**/auth/me', route => route.fulfill({ json: student }));
+  await page.route('**/registrations/me?*', route => route.fulfill({ json: { data: [], events: [] } }));
+  let status = 'WAITING';
+  await page.route('**/registrations/waitlist/me?*', route => route.fulfill({ json: {
+    data: [{ id: 'fila-1', actionId: 'acao-1', status, position: 2, action: { title: 'Oficina', event: { title: 'Semana IFCE' } } }],
+    page: 1, pages: 1,
+  } }));
+  await page.route('**/registrations/actions/acao-1/waitlist', route => {
+    expect(route.request().method()).toBe('DELETE');
+    status = 'CANCELLED';
+    return route.fulfill({ json: { status } });
+  });
+
+  await page.goto('/inscricoes');
+  const table = page.getByRole('table', { name: 'Minhas solicitações na lista de espera' });
+  await expect(table).toContainText('2º');
+  await table.getByRole('button', { name: 'Sair da lista' }).press('Enter');
+  await expect(table).toContainText('Solicitação cancelada');
+  await expect(table.getByRole('button')).toHaveCount(0);
+});
+
 test('histórico de inscrições renderiza dados da API sem HTML injetado', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));

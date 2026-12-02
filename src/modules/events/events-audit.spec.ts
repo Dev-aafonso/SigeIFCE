@@ -15,9 +15,13 @@ describe('Auditoria ERS: integridade de eventos', () => {
       findUnique: jest.fn(),
       update: jest.fn(),
     },
+    waitlistEntry: { updateMany: jest.fn(), findFirst: jest.fn() },
   };
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    db.waitlistEntry.findFirst.mockResolvedValue(null as never);
+  });
 
   it('impede encerramento antes do fim do evento', async () => {
     db.event.findUnique.mockResolvedValue({

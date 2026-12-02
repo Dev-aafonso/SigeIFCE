@@ -295,6 +295,7 @@ export type ActionWhereInput = {
   event?: Prisma.XOR<Prisma.EventScalarRelationFilter, Prisma.EventWhereInput>
   registrations?: Prisma.RegistrationListRelationFilter
   certificates?: Prisma.CertificateListRelationFilter
+  waitlistEntries?: Prisma.WaitlistEntryListRelationFilter
 }
 
 export type ActionOrderByWithRelationInput = {
@@ -315,6 +316,7 @@ export type ActionOrderByWithRelationInput = {
   event?: Prisma.EventOrderByWithRelationInput
   registrations?: Prisma.RegistrationOrderByRelationAggregateInput
   certificates?: Prisma.CertificateOrderByRelationAggregateInput
+  waitlistEntries?: Prisma.WaitlistEntryOrderByRelationAggregateInput
 }
 
 export type ActionWhereUniqueInput = Prisma.AtLeast<{
@@ -338,6 +340,7 @@ export type ActionWhereUniqueInput = Prisma.AtLeast<{
   event?: Prisma.XOR<Prisma.EventScalarRelationFilter, Prisma.EventWhereInput>
   registrations?: Prisma.RegistrationListRelationFilter
   certificates?: Prisma.CertificateListRelationFilter
+  waitlistEntries?: Prisma.WaitlistEntryListRelationFilter
 }, "id">
 
 export type ActionOrderByWithAggregationInput = {
@@ -399,6 +402,7 @@ export type ActionCreateInput = {
   event: Prisma.EventCreateNestedOneWithoutActionsInput
   registrations?: Prisma.RegistrationCreateNestedManyWithoutActionInput
   certificates?: Prisma.CertificateCreateNestedManyWithoutActionInput
+  waitlistEntries?: Prisma.WaitlistEntryCreateNestedManyWithoutActionInput
 }
 
 export type ActionUncheckedCreateInput = {
@@ -418,6 +422,7 @@ export type ActionUncheckedCreateInput = {
   updatedAt?: Date | string
   registrations?: Prisma.RegistrationUncheckedCreateNestedManyWithoutActionInput
   certificates?: Prisma.CertificateUncheckedCreateNestedManyWithoutActionInput
+  waitlistEntries?: Prisma.WaitlistEntryUncheckedCreateNestedManyWithoutActionInput
 }
 
 export type ActionUpdateInput = {
@@ -437,6 +442,7 @@ export type ActionUpdateInput = {
   event?: Prisma.EventUpdateOneRequiredWithoutActionsNestedInput
   registrations?: Prisma.RegistrationUpdateManyWithoutActionNestedInput
   certificates?: Prisma.CertificateUpdateManyWithoutActionNestedInput
+  waitlistEntries?: Prisma.WaitlistEntryUpdateManyWithoutActionNestedInput
 }
 
 export type ActionUncheckedUpdateInput = {
@@ -456,6 +462,7 @@ export type ActionUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   registrations?: Prisma.RegistrationUncheckedUpdateManyWithoutActionNestedInput
   certificates?: Prisma.CertificateUncheckedUpdateManyWithoutActionNestedInput
+  waitlistEntries?: Prisma.WaitlistEntryUncheckedUpdateManyWithoutActionNestedInput
 }
 
 export type ActionCreateManyInput = {
@@ -649,6 +656,20 @@ export type ActionUpdateOneRequiredWithoutRegistrationsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ActionUpdateToOneWithWhereWithoutRegistrationsInput, Prisma.ActionUpdateWithoutRegistrationsInput>, Prisma.ActionUncheckedUpdateWithoutRegistrationsInput>
 }
 
+export type ActionCreateNestedOneWithoutWaitlistEntriesInput = {
+  create?: Prisma.XOR<Prisma.ActionCreateWithoutWaitlistEntriesInput, Prisma.ActionUncheckedCreateWithoutWaitlistEntriesInput>
+  connectOrCreate?: Prisma.ActionCreateOrConnectWithoutWaitlistEntriesInput
+  connect?: Prisma.ActionWhereUniqueInput
+}
+
+export type ActionUpdateOneRequiredWithoutWaitlistEntriesNestedInput = {
+  create?: Prisma.XOR<Prisma.ActionCreateWithoutWaitlistEntriesInput, Prisma.ActionUncheckedCreateWithoutWaitlistEntriesInput>
+  connectOrCreate?: Prisma.ActionCreateOrConnectWithoutWaitlistEntriesInput
+  upsert?: Prisma.ActionUpsertWithoutWaitlistEntriesInput
+  connect?: Prisma.ActionWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ActionUpdateToOneWithWhereWithoutWaitlistEntriesInput, Prisma.ActionUpdateWithoutWaitlistEntriesInput>, Prisma.ActionUncheckedUpdateWithoutWaitlistEntriesInput>
+}
+
 export type ActionCreateNestedOneWithoutCertificatesInput = {
   create?: Prisma.XOR<Prisma.ActionCreateWithoutCertificatesInput, Prisma.ActionUncheckedCreateWithoutCertificatesInput>
   connectOrCreate?: Prisma.ActionCreateOrConnectWithoutCertificatesInput
@@ -681,6 +702,7 @@ export type ActionCreateWithoutEventInput = {
   updatedAt?: Date | string
   registrations?: Prisma.RegistrationCreateNestedManyWithoutActionInput
   certificates?: Prisma.CertificateCreateNestedManyWithoutActionInput
+  waitlistEntries?: Prisma.WaitlistEntryCreateNestedManyWithoutActionInput
 }
 
 export type ActionUncheckedCreateWithoutEventInput = {
@@ -699,6 +721,7 @@ export type ActionUncheckedCreateWithoutEventInput = {
   updatedAt?: Date | string
   registrations?: Prisma.RegistrationUncheckedCreateNestedManyWithoutActionInput
   certificates?: Prisma.CertificateUncheckedCreateNestedManyWithoutActionInput
+  waitlistEntries?: Prisma.WaitlistEntryUncheckedCreateNestedManyWithoutActionInput
 }
 
 export type ActionCreateOrConnectWithoutEventInput = {
@@ -763,6 +786,7 @@ export type ActionCreateWithoutRegistrationsInput = {
   updatedAt?: Date | string
   event: Prisma.EventCreateNestedOneWithoutActionsInput
   certificates?: Prisma.CertificateCreateNestedManyWithoutActionInput
+  waitlistEntries?: Prisma.WaitlistEntryCreateNestedManyWithoutActionInput
 }
 
 export type ActionUncheckedCreateWithoutRegistrationsInput = {
@@ -781,6 +805,7 @@ export type ActionUncheckedCreateWithoutRegistrationsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   certificates?: Prisma.CertificateUncheckedCreateNestedManyWithoutActionInput
+  waitlistEntries?: Prisma.WaitlistEntryUncheckedCreateNestedManyWithoutActionInput
 }
 
 export type ActionCreateOrConnectWithoutRegistrationsInput = {
@@ -815,6 +840,7 @@ export type ActionUpdateWithoutRegistrationsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   event?: Prisma.EventUpdateOneRequiredWithoutActionsNestedInput
   certificates?: Prisma.CertificateUpdateManyWithoutActionNestedInput
+  waitlistEntries?: Prisma.WaitlistEntryUpdateManyWithoutActionNestedInput
 }
 
 export type ActionUncheckedUpdateWithoutRegistrationsInput = {
@@ -832,6 +858,99 @@ export type ActionUncheckedUpdateWithoutRegistrationsInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  certificates?: Prisma.CertificateUncheckedUpdateManyWithoutActionNestedInput
+  waitlistEntries?: Prisma.WaitlistEntryUncheckedUpdateManyWithoutActionNestedInput
+}
+
+export type ActionCreateWithoutWaitlistEntriesInput = {
+  id?: string
+  title: string
+  description: string
+  startDate: Date | string
+  endDate: Date | string
+  durationMinutes: number
+  capacity: number
+  location?: string | null
+  status?: $Enums.ActionStatus
+  canceledAt?: Date | string | null
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  event: Prisma.EventCreateNestedOneWithoutActionsInput
+  registrations?: Prisma.RegistrationCreateNestedManyWithoutActionInput
+  certificates?: Prisma.CertificateCreateNestedManyWithoutActionInput
+}
+
+export type ActionUncheckedCreateWithoutWaitlistEntriesInput = {
+  id?: string
+  eventId: string
+  title: string
+  description: string
+  startDate: Date | string
+  endDate: Date | string
+  durationMinutes: number
+  capacity: number
+  location?: string | null
+  status?: $Enums.ActionStatus
+  canceledAt?: Date | string | null
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  registrations?: Prisma.RegistrationUncheckedCreateNestedManyWithoutActionInput
+  certificates?: Prisma.CertificateUncheckedCreateNestedManyWithoutActionInput
+}
+
+export type ActionCreateOrConnectWithoutWaitlistEntriesInput = {
+  where: Prisma.ActionWhereUniqueInput
+  create: Prisma.XOR<Prisma.ActionCreateWithoutWaitlistEntriesInput, Prisma.ActionUncheckedCreateWithoutWaitlistEntriesInput>
+}
+
+export type ActionUpsertWithoutWaitlistEntriesInput = {
+  update: Prisma.XOR<Prisma.ActionUpdateWithoutWaitlistEntriesInput, Prisma.ActionUncheckedUpdateWithoutWaitlistEntriesInput>
+  create: Prisma.XOR<Prisma.ActionCreateWithoutWaitlistEntriesInput, Prisma.ActionUncheckedCreateWithoutWaitlistEntriesInput>
+  where?: Prisma.ActionWhereInput
+}
+
+export type ActionUpdateToOneWithWhereWithoutWaitlistEntriesInput = {
+  where?: Prisma.ActionWhereInput
+  data: Prisma.XOR<Prisma.ActionUpdateWithoutWaitlistEntriesInput, Prisma.ActionUncheckedUpdateWithoutWaitlistEntriesInput>
+}
+
+export type ActionUpdateWithoutWaitlistEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  capacity?: Prisma.IntFieldUpdateOperationsInput | number
+  location?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumActionStatusFieldUpdateOperationsInput | $Enums.ActionStatus
+  canceledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  event?: Prisma.EventUpdateOneRequiredWithoutActionsNestedInput
+  registrations?: Prisma.RegistrationUpdateManyWithoutActionNestedInput
+  certificates?: Prisma.CertificateUpdateManyWithoutActionNestedInput
+}
+
+export type ActionUncheckedUpdateWithoutWaitlistEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  eventId?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  capacity?: Prisma.IntFieldUpdateOperationsInput | number
+  location?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumActionStatusFieldUpdateOperationsInput | $Enums.ActionStatus
+  canceledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  registrations?: Prisma.RegistrationUncheckedUpdateManyWithoutActionNestedInput
   certificates?: Prisma.CertificateUncheckedUpdateManyWithoutActionNestedInput
 }
 
@@ -851,6 +970,7 @@ export type ActionCreateWithoutCertificatesInput = {
   updatedAt?: Date | string
   event: Prisma.EventCreateNestedOneWithoutActionsInput
   registrations?: Prisma.RegistrationCreateNestedManyWithoutActionInput
+  waitlistEntries?: Prisma.WaitlistEntryCreateNestedManyWithoutActionInput
 }
 
 export type ActionUncheckedCreateWithoutCertificatesInput = {
@@ -869,6 +989,7 @@ export type ActionUncheckedCreateWithoutCertificatesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   registrations?: Prisma.RegistrationUncheckedCreateNestedManyWithoutActionInput
+  waitlistEntries?: Prisma.WaitlistEntryUncheckedCreateNestedManyWithoutActionInput
 }
 
 export type ActionCreateOrConnectWithoutCertificatesInput = {
@@ -903,6 +1024,7 @@ export type ActionUpdateWithoutCertificatesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   event?: Prisma.EventUpdateOneRequiredWithoutActionsNestedInput
   registrations?: Prisma.RegistrationUpdateManyWithoutActionNestedInput
+  waitlistEntries?: Prisma.WaitlistEntryUpdateManyWithoutActionNestedInput
 }
 
 export type ActionUncheckedUpdateWithoutCertificatesInput = {
@@ -921,6 +1043,7 @@ export type ActionUncheckedUpdateWithoutCertificatesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   registrations?: Prisma.RegistrationUncheckedUpdateManyWithoutActionNestedInput
+  waitlistEntries?: Prisma.WaitlistEntryUncheckedUpdateManyWithoutActionNestedInput
 }
 
 export type ActionCreateManyEventInput = {
@@ -955,6 +1078,7 @@ export type ActionUpdateWithoutEventInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   registrations?: Prisma.RegistrationUpdateManyWithoutActionNestedInput
   certificates?: Prisma.CertificateUpdateManyWithoutActionNestedInput
+  waitlistEntries?: Prisma.WaitlistEntryUpdateManyWithoutActionNestedInput
 }
 
 export type ActionUncheckedUpdateWithoutEventInput = {
@@ -973,6 +1097,7 @@ export type ActionUncheckedUpdateWithoutEventInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   registrations?: Prisma.RegistrationUncheckedUpdateManyWithoutActionNestedInput
   certificates?: Prisma.CertificateUncheckedUpdateManyWithoutActionNestedInput
+  waitlistEntries?: Prisma.WaitlistEntryUncheckedUpdateManyWithoutActionNestedInput
 }
 
 export type ActionUncheckedUpdateManyWithoutEventInput = {
@@ -999,11 +1124,13 @@ export type ActionUncheckedUpdateManyWithoutEventInput = {
 export type ActionCountOutputType = {
   registrations: number
   certificates: number
+  waitlistEntries: number
 }
 
 export type ActionCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   registrations?: boolean | ActionCountOutputTypeCountRegistrationsArgs
   certificates?: boolean | ActionCountOutputTypeCountCertificatesArgs
+  waitlistEntries?: boolean | ActionCountOutputTypeCountWaitlistEntriesArgs
 }
 
 /**
@@ -1030,6 +1157,13 @@ export type ActionCountOutputTypeCountCertificatesArgs<ExtArgs extends runtime.T
   where?: Prisma.CertificateWhereInput
 }
 
+/**
+ * ActionCountOutputType without action
+ */
+export type ActionCountOutputTypeCountWaitlistEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.WaitlistEntryWhereInput
+}
+
 
 export type ActionSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1049,6 +1183,7 @@ export type ActionSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   event?: boolean | Prisma.EventDefaultArgs<ExtArgs>
   registrations?: boolean | Prisma.Action$registrationsArgs<ExtArgs>
   certificates?: boolean | Prisma.Action$certificatesArgs<ExtArgs>
+  waitlistEntries?: boolean | Prisma.Action$waitlistEntriesArgs<ExtArgs>
   _count?: boolean | Prisma.ActionCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["action"]>
 
@@ -1110,6 +1245,7 @@ export type ActionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   event?: boolean | Prisma.EventDefaultArgs<ExtArgs>
   registrations?: boolean | Prisma.Action$registrationsArgs<ExtArgs>
   certificates?: boolean | Prisma.Action$certificatesArgs<ExtArgs>
+  waitlistEntries?: boolean | Prisma.Action$waitlistEntriesArgs<ExtArgs>
   _count?: boolean | Prisma.ActionCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ActionIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1125,6 +1261,7 @@ export type $ActionPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     event: Prisma.$EventPayload<ExtArgs>
     registrations: Prisma.$RegistrationPayload<ExtArgs>[]
     certificates: Prisma.$CertificatePayload<ExtArgs>[]
+    waitlistEntries: Prisma.$WaitlistEntryPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1538,6 +1675,7 @@ export interface Prisma__ActionClient<T, Null = never, ExtArgs extends runtime.T
   event<T extends Prisma.EventDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.EventDefaultArgs<ExtArgs>>): Prisma.Prisma__EventClient<runtime.Types.Result.GetResult<Prisma.$EventPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   registrations<T extends Prisma.Action$registrationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Action$registrationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RegistrationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   certificates<T extends Prisma.Action$certificatesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Action$certificatesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CertificatePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  waitlistEntries<T extends Prisma.Action$waitlistEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Action$waitlistEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WaitlistEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2027,6 +2165,30 @@ export type Action$certificatesArgs<ExtArgs extends runtime.Types.Extensions.Int
   take?: number
   skip?: number
   distinct?: Prisma.CertificateScalarFieldEnum | Prisma.CertificateScalarFieldEnum[]
+}
+
+/**
+ * Action.waitlistEntries
+ */
+export type Action$waitlistEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WaitlistEntry
+   */
+  select?: Prisma.WaitlistEntrySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WaitlistEntry
+   */
+  omit?: Prisma.WaitlistEntryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WaitlistEntryInclude<ExtArgs> | null
+  where?: Prisma.WaitlistEntryWhereInput
+  orderBy?: Prisma.WaitlistEntryOrderByWithRelationInput | Prisma.WaitlistEntryOrderByWithRelationInput[]
+  cursor?: Prisma.WaitlistEntryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.WaitlistEntryScalarFieldEnum | Prisma.WaitlistEntryScalarFieldEnum[]
 }
 
 /**

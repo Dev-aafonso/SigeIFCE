@@ -40,6 +40,14 @@ describe('RegistrationsService.cancelForAction', () => {
         };
       },
     },
+    action: {
+      findUnique: async () => registration ? { eventId: 'event-test-1' } : null,
+    },
+    // A promoção só percorre entradas aguardando. A fila vazia mantém os
+    // testes de cancelamento focados nas regras da própria inscrição.
+    waitlistEntry: {
+      findFirst: async () => null,
+    },
   };
 
   beforeEach(() => {

@@ -261,6 +261,7 @@ import { placeholderForFile, safeCoverUrl, showProgressiveCover } from "../../..
         Array.isArray(errorMessage) ? errorMessage.join(" ") : errorMessage,
       );
       error.status = response.status;
+      error.code = data.code;
       throw error;
     }
     return data;
@@ -424,13 +425,11 @@ import { placeholderForFile, safeCoverUrl, showProgressiveCover } from "../../..
         controls.append(registered);
       } else if (availability.remaining === 0 || availability.capacity === 0) {
         const full = makeButton(
-          "Ação esgotada",
+          "Entrar na lista de espera",
           "botao-evento-secundario",
-          "register-action",
+          "join-waitlist",
           actionId,
         );
-        full.disabled = true;
-        full.title = "Não há vagas disponíveis nesta ação.";
         controls.append(full);
       } else {
         controls.append(
@@ -442,7 +441,11 @@ import { placeholderForFile, safeCoverUrl, showProgressiveCover } from "../../..
           ),
         );
       }
-      card.append(controls);
+      const feedback = document.createElement("p");
+      feedback.className = "detalhes-evento";
+      feedback.setAttribute("role", "status");
+      feedback.dataset.registrationFeedback = "";
+      card.append(controls, feedback);
     }
     return card;
   }
@@ -980,7 +983,7 @@ import { placeholderForFile, safeCoverUrl, showProgressiveCover } from "../../..
           renderActionSummary(
             action,
             false,
-            Boolean(currentUser().role) && registration.key === "OPEN",
+            Boolean(currentUser().role) && registration.key !== "UNAVAILABLE",
           ),
         );
       });
@@ -1659,6 +1662,37 @@ import { placeholderForFile, safeCoverUrl, showProgressiveCover } from "../../..
     });
   }
 
+  function registrationFeedback(button, message) {
+    const feedback = button.parentElement?.nextElementSibling;
+    if (feedback?.hasAttribute("data-registration-feedback")) feedback.textContent = message;
+  }
+
+  async function joinActionWaitlist(actionId, button) {
+    button.disabled = true;
+    registrationFeedback(button, "Enviando solicitação…");
+    try {
+      const entry = await api(`/registrations/actions/${encodeURIComponent(actionId)}/waitlist`, { method: "POST" });
+      if (entry.status === "PROMOTED") {
+        registeredActionIds.add(String(actionId));
+        decrementKnownActionAvailability(actionId);
+        updatePublicResults();
+        button.textContent = "Inscrito";
+        registrationFeedback(button, "Uma vaga foi liberada e sua inscrição foi confirmada.");
+        return;
+      }
+      button.textContent = "Na lista de espera";
+      registrationFeedback(button, `Solicitação registrada. Posição: ${entry.position}. Acompanhe em Minhas inscrições.`);
+    } catch (error) {
+      button.disabled = false;
+      if (error.code === "REGISTRATION_AVAILABLE") {
+        button.dataset.eventAction = "register-action";
+        button.textContent = "Inscrever-se nesta ação";
+      }
+      registrationFeedback(button, error.message);
+      button.focus();
+    }
+  }
+
   async function registerForAction(actionId, button) {
     button.disabled = true;
     button.textContent = "Inscrevendo...";
@@ -1688,26 +1722,19 @@ import { placeholderForFile, safeCoverUrl, showProgressiveCover } from "../../..
       button.textContent = "Inscrito";
       button.disabled = true;
       showMessage("Inscrição realizada nesta ação.", "sucesso");
+      registrationFeedback(button, "Inscrição realizada nesta ação.");
     } catch (error) {
       button.disabled = false;
-      button.textContent = "Inscrever-se nesta ação";
-      const lowerMessage = error.message.toLocaleLowerCase("pt-BR");
-      if (
-        error.status === 409 ||
-        /já (está )?inscrit|duplicad/.test(lowerMessage)
-      ) {
-        showMessage(
-          "A API recusou a inscrição porque ela já existe ou a ação foi alterada. Atualize a página e confira seu histórico.",
-          "erro",
-        );
-      } else if (/vaga|capacidade|lotad|esgotad/.test(lowerMessage)) {
-        showMessage(
-          "As vagas desta ação podem ter acabado. Atualize a página e tente novamente.",
-          "erro",
-        );
-      } else {
-        showMessage(error.message, "erro");
+      if (error.code === "WAITLIST_AVAILABLE") {
+        button.dataset.eventAction = "join-waitlist";
+        button.textContent = "Entrar na lista de espera";
+        registrationFeedback(button, error.message);
+        button.focus();
+        return;
       }
+      button.textContent = "Inscrever-se nesta ação";
+      registrationFeedback(button, error.message);
+      button.focus();
     }
   }
 
@@ -1832,6 +1859,9 @@ import { placeholderForFile, safeCoverUrl, showProgressiveCover } from "../../..
     }
     if (action === "register-action") {
       withButtonBusy(button, () => registerForAction(value, button));
+    }
+    if (action === "join-waitlist") {
+      withButtonBusy(button, () => joinActionWaitlist(value, button));
     }
     if (action === "previous-page" || action === "next-page") {
       withButtonBusy(button, () => loadPublicEvents(currentPage + (action === "next-page" ? 1 : -1)));

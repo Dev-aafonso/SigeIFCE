@@ -157,14 +157,23 @@ async function dropDatabase() {
 (async () => {
   try {
     const branch = spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: ROOT, encoding: 'utf8', windowsHide: true });
-    if (branch.status !== 0 || !['main', 'feature/SPRINT10-12', 'integracao/teste-develop-main'].includes(branch.stdout.trim())) {
+    const branchName = branch.stdout.trim();
+    // QA branches are reviewed integration branches. The runner still accepts
+    // only a localhost source database and creates an isolated disposable DB.
+    const authorizedBranch = ['main', 'feature/SPRINT10-12', 'integracao/teste-develop-main'].includes(branchName)
+      || /^qa\/[a-z0-9._-]+$/i.test(branchName);
+    if (branch.status !== 0 || !authorizedBranch) {
       throw new Error(`Branch inesperada (${branch.stdout ? branch.stdout.trim() : 'desconhecida'}). O runner so executa nas branches autorizadas.`);
     }
     if (!fs.existsSync(ENV_PATH)) throw new Error('.env nao encontrado; nenhum banco foi criado.');
     const envFile = dotenv.parse(fs.readFileSync(ENV_PATH));
-    if (!envFile.DATABASE_URL) throw new Error('.env nao contem DATABASE_URL; nenhum banco foi criado.');
+    const suppliedTestUrl = process.env.SIGE_TEST_DATABASE_URL;
+    if (!suppliedTestUrl && !envFile.DATABASE_URL) throw new Error('.env nao contem DATABASE_URL; nenhum banco foi criado.');
 
-    adminUrl = envFile.DATABASE_URL;
+    // An explicit test URL lets local QA use a disposable PostgreSQL instance
+    // without editing the developer's normal .env. The localhost guard below
+    // remains mandatory for both sources.
+    adminUrl = suppliedTestUrl || envFile.DATABASE_URL;
     const baseUrl = new URL(adminUrl);
     if (!['postgres:', 'postgresql:'].includes(baseUrl.protocol)) {
       throw new Error('DATABASE_URL nao e PostgreSQL; nenhum banco foi criado.');

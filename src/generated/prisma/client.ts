@@ -70,6 +70,16 @@ export type Action = Prisma.ActionModel
  */
 export type Registration = Prisma.RegistrationModel
 /**
+ * Model WaitlistEntry
+ * 
+ */
+export type WaitlistEntry = Prisma.WaitlistEntryModel
+/**
+ * Model AuditLog
+ * 
+ */
+export type AuditLog = Prisma.AuditLogModel
+/**
  * Model Presence
  * 
  */

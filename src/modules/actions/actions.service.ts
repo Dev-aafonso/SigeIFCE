@@ -11,10 +11,12 @@ import {
   EventStatus,
   UserRole,
 } from '../../generated/prisma/enums';
-import { Prisma, RegistrationStatus } from '../../generated/prisma/client';
+import { Prisma, RegistrationStatus, WaitlistStatus } from '../../generated/prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { CreateActionDto } from './dto/create-action.dto';
 import { UpdateActionDto } from './dto/update-action.dto';
+import { promoteWaitingEntries } from '../registrations/waitlist-policy';
+import { isTransactionConflict } from '../../common/transaction-conflict';
 
 type AuthUser = { id?: string; sub?: string; role: UserRole };
 
@@ -420,6 +422,7 @@ export class ActionsService {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
         return await this.prisma.$transaction(async (tx) => {
+          await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${current.event.id} FOR UPDATE`;
           const locked = await tx.$queryRaw<Array<{ id: string }>>`
             SELECT "id" FROM "Action" WHERE "id" = ${id} FOR UPDATE
           `;
@@ -478,17 +481,16 @@ export class ActionsService {
             });
             if (conflict) throw new ConflictException('O novo horário conflita com outra inscrição de um participante.');
           }
-          return tx.action.update(query);
+          const updated = await tx.action.update(query);
+          await promoteWaitingEntries(tx, current.event.id);
+          return updated;
         }, {
           isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
           maxWait: 5000,
           timeout: 10000,
         });
       } catch (error) {
-        if (
-          typeof error === 'object' && error !== null &&
-          'code' in error && error.code === 'P2034' && attempt < 2
-        ) {
+        if (isTransactionConflict(error) && attempt < 2) {
           await new Promise((resolve) => setTimeout(resolve, 50 * (2 ** attempt)));
           continue;
         }
@@ -521,15 +523,7 @@ export class ActionsService {
       );
     }
 
-    return this.prisma.action.update({
-      where: {
-        id,
-      },
-      data: {
-        status: ActionStatus.CANCELADA,
-        canceledAt: new Date(),
-      },
-    });
+    return this.finishAction(id, current.event.id, ActionStatus.CANCELADA);
   }
 
   async close(
@@ -560,14 +554,26 @@ export class ActionsService {
       );
     }
 
-    return this.prisma.action.update({
-      where: {
-        id,
-      },
-      data: {
-        status: ActionStatus.ENCERRADA,
-        closedAt: new Date(),
-      },
+    return this.finishAction(id, current.event.id, ActionStatus.ENCERRADA);
+  }
+
+  private async finishAction(id: string, eventId: string, status: ActionStatus) {
+    return this.prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT "id" FROM "Action" WHERE "id" = ${id} FOR UPDATE`;
+      const action = await tx.action.findUnique({ where: { id }, select: { status: true, endDate: true } });
+      if (!action || action.status !== ActionStatus.ATIVA || (status === ActionStatus.ENCERRADA && action.endDate > new Date())) {
+        throw new ConflictException('A ação não está disponível para esta alteração.');
+      }
+      const now = new Date();
+      const updated = await tx.action.update({ where: { id }, data: { status, ...(status === ActionStatus.CANCELADA ? { canceledAt: now } : { closedAt: now }) } });
+      await tx.waitlistEntry.updateMany({ where: { actionId: id, status: WaitlistStatus.WAITING }, data: {
+        status: WaitlistStatus.SKIPPED, reason: 'A ação foi cancelada ou encerrada.',
+      } });
+      return updated;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }).catch((error: unknown) => {
+      if (isTransactionConflict(error)) throw new ConflictException('A ação foi alterada simultaneamente. Tente novamente.');
+      throw error;
     });
   }
 }
