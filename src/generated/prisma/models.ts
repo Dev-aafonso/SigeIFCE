@@ -10,6 +10,7 @@
  */
 export type * from './models/User'
 export type * from './models/PasswordResetToken'
+export type * from './models/EmailChangeToken'
 export type * from './models/Event'
 export type * from './models/EventCover'
 export type * from './models/Action'

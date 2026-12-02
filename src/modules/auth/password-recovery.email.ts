@@ -7,13 +7,16 @@ function escapeHtml(value: string): string {
     .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 }
 
-export function renderPasswordRecoveryEmail(url: URL, expiresInMinutes: number) {
+export function renderAccountLinkEmail(options: {
+  url: URL; expiresInMinutes: number; subject: string; heading: string; intro: string; action: string; safety: string;
+}) {
+  const { url, expiresInMinutes, subject, heading, intro, action, safety } = options;
   const link = escapeHtml(url.href);
   const expiry = `O link expira em ${expiresInMinutes} minutos e pode ser usado uma única vez.`;
   return {
     subject,
     text: [
-      subject, '', intro, '', 'Abra este link para escolher uma nova senha:',
+      subject, '', intro, '', action,
       url.href, '', expiry, '', safety, '', 'Equipe SIGE IFCE',
     ].join('\n'),
     html: `<!doctype html>
@@ -25,7 +28,7 @@ export function renderPasswordRecoveryEmail(url: URL, expiresInMinutes: number) 
 </head>
 <body style="margin:0;background:#edf4ef;color:#182e24;font-family:Arial,Helvetica,sans-serif;">
   <div aria-hidden="true" style="display:none;max-height:0;overflow:hidden;mso-hide:all;">
-    Use o link de recuperação para escolher uma nova senha.
+    ${intro}
   </div>
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#edf4ef;">
     <tr><td align="center" style="padding:28px 14px;">
@@ -39,13 +42,13 @@ export function renderPasswordRecoveryEmail(url: URL, expiresInMinutes: number) 
         </td></tr>
         <tr><td style="padding:26px;">
           <h1 style="margin:0 0 12px;color:#182e24;font-size:26px;line-height:33px;">
-            Redefina sua senha
+            ${heading}
           </h1>
           <p style="margin:0 0 22px;font-size:16px;line-height:25px;">${intro}</p>
           <table role="presentation" cellspacing="0" cellpadding="0" border="0">
             <tr><td bgcolor="#12643d" style="border-radius:8px;">
               <a href="${link}" style="display:inline-block;color:#ffffff;font-size:16px;line-height:22px;font-weight:bold;padding:13px 20px;border-radius:8px;text-decoration:none;">
-                Redefinir minha senha
+                ${action}
               </a>
             </td></tr>
           </table>
@@ -67,4 +70,11 @@ export function renderPasswordRecoveryEmail(url: URL, expiresInMinutes: number) 
 </body>
 </html>`,
   };
+}
+
+export function renderPasswordRecoveryEmail(url: URL, expiresInMinutes: number) {
+  return renderAccountLinkEmail({
+    url, expiresInMinutes, subject, intro, safety,
+    heading: 'Redefina sua senha', action: 'Redefinir minha senha',
+  });
 }

@@ -59,15 +59,11 @@
           <form class="sige-config__form" id="config-editar-perfil" hidden>
             <div class="sige-config__fields">
               <label>Nome completo<input name="name" autocomplete="name" required minlength="2" maxlength="100"></label>
-              <label>E-mail da conta<input name="email" type="email" autocomplete="email" required maxlength="254" aria-describedby="config-perfil-ajuda-email"></label>
+              <label>E-mail da conta<input name="email" type="email" autocomplete="email" readonly></label>
               <label>Matrícula no SUAP<input name="enrollmentNumber" maxlength="100"></label>
               <label>Curso<input name="course" maxlength="150"></label>
               <label>Campus<input name="campus" maxlength="150"></label>
             </div>
-            <p id="config-perfil-ajuda-email">Para alterar o e-mail, confirme sua senha atual. Depois você precisará entrar com o novo endereço.</p>
-            <label id="config-confirmar-email" hidden>Senha atual
-              <input name="currentPassword" type="password" autocomplete="current-password" maxlength="128">
-            </label>
             <div class="sige-config__actions">
               <button type="submit" class="sige-config__action sige-config__action--primary">Salvar dados do perfil</button>
               <a href="/configuracoes/seguranca" class="sige-config__action" data-config-section="seguranca">Alterar senha</a>
@@ -75,6 +71,18 @@
             </div>
             <p class="sige-config__feedback" id="config-perfil-feedback" role="status"></p>
           </form>
+          <details class="sige-config__help sige-config__local-institution" id="config-troca-email" hidden>
+            <summary>Alterar e-mail da conta</summary>
+            <form class="sige-config__form" id="config-solicitar-email">
+              <p>O novo endereço só será ativado após sua confirmação por link. Depois, entre novamente no SIGE com o e-mail novo.</p>
+              <div class="sige-config__fields">
+                <label>Novo e-mail<input name="newEmail" type="email" autocomplete="email" required maxlength="254"></label>
+                <label>Senha atual<input name="currentPassword" type="password" autocomplete="current-password" required></label>
+              </div>
+              <button type="submit" class="sige-config__action">Enviar link para o novo e-mail</button>
+              <p class="sige-config__feedback" role="status" id="config-email-feedback"></p>
+            </form>
+          </details>
         </div>
       </section>
 

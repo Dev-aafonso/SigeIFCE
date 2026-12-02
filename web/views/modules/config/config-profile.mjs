@@ -1,43 +1,30 @@
-import { carregarPerfil, salvarPerfil, voltarAoLogin } from '../../../shared/account/account.js';
+import { carregarPerfil, salvarPerfil, solicitarTrocaEmail } from '../../../shared/account/account.js';
 import { getRoleLabel } from '../../../shared/core/access-control.mjs';
 import { busyHandler } from '../../../shared/core/button-busy.mjs';
 
 const FIELDS = ['name', 'email', 'enrollmentNumber', 'course', 'campus'];
-const normalizarEmail = value => value.trim().toLowerCase();
 
 export function prepararPerfil(root, signal) {
   const form = root.querySelector('#config-editar-perfil');
-  const { email, currentPassword } = form.elements;
-  const credentials = root.querySelector('#config-confirmar-email');
+  const changeEmail = root.querySelector('#config-troca-email');
+  const emailForm = root.querySelector('#config-solicitar-email');
+  const emailFeedback = root.querySelector('#config-email-feedback');
   const roleLabel = root.querySelector('#config-perfil-papel');
   const status = root.querySelector('#config-perfil-carregamento');
   const feedback = root.querySelector('#config-perfil-feedback');
   const retry = root.querySelector('#config-perfil-recarregar');
   const institutionStatus = root.querySelector('#config-perfil-status');
-  let originalEmail = '';
   let loaded = false;
   let pending;
 
-  function emailChanged() {
-    return normalizarEmail(email.value) !== normalizarEmail(originalEmail);
-  }
-
-  function updateEmailConfirmation() {
-    const changed = emailChanged();
-    credentials.hidden = !changed;
-    currentPassword.required = changed;
-    if (!changed) currentPassword.value = '';
-  }
-
   function update(profile) {
     for (const field of FIELDS) form.elements.namedItem(field).value = profile[field] ?? '';
-    originalEmail = profile.email ?? '';
     roleLabel.textContent = getRoleLabel(profile.role);
     root.querySelector('#config-campus').textContent = profile.campus || 'Não informado';
     root.querySelector('#config-curso').textContent = profile.course || 'Não informado';
     root.querySelector('#config-matricula').textContent = profile.enrollmentNumber || 'Não informado';
     form.hidden = false;
-    updateEmailConfirmation();
+    changeEmail.hidden = false;
     loaded = true;
   }
 
@@ -62,21 +49,13 @@ export function prepararPerfil(root, signal) {
   }
 
   retry.addEventListener('click', () => void load());
-  email.addEventListener('input', updateEmailConfirmation);
   form.addEventListener('submit', busyHandler(async () => {
     const data = Object.fromEntries(FIELDS.map(key => [key, form.elements.namedItem(key).value]));
-    const fieldset = [...form.querySelectorAll('input')];
-    const changed = emailChanged();
-    if (changed) data.currentPassword = currentPassword.value;
+    const fieldset = [...form.querySelectorAll('input:not([readonly])')];
     for (const input of fieldset) input.readOnly = true;
     feedback.textContent = 'Salvando seus dados…';
     try {
       const profile = await salvarPerfil(data);
-      if (changed) {
-        feedback.textContent = 'E-mail atualizado. Entre novamente com o novo endereço.';
-        voltarAoLogin();
-        return;
-      }
       if (signal.aborted) return;
       update(profile);
       document.dispatchEvent(new CustomEvent('sige:profile-updated', { detail: profile }));
@@ -85,6 +64,19 @@ export function prepararPerfil(root, signal) {
       if (!signal.aborted) feedback.textContent = error.message || 'Não foi possível salvar seus dados.';
     } finally {
       for (const input of fieldset) input.readOnly = false;
+    }
+  }));
+  emailForm.addEventListener('submit', busyHandler(async () => {
+    const { newEmail, currentPassword } = emailForm.elements;
+    emailFeedback.textContent = 'Solicitando o link…';
+    try {
+      const result = await solicitarTrocaEmail({ newEmail: newEmail.value.trim(), currentPassword: currentPassword.value });
+      emailFeedback.textContent = result.message;
+    } catch (error) {
+      emailFeedback.textContent = error.status === 503
+        ? 'O envio do link está temporariamente indisponível.'
+        : error.message || 'Não foi possível solicitar a alteração.';
+    } finally {
       currentPassword.value = '';
     }
   }));

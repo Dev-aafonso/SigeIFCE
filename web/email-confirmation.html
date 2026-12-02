@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Confirmar e-mail | SIGE IFCE</title>
+  <link rel="icon" href="/web/shared/assets/images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/web/shared/styles/global.css">
+  <link rel="stylesheet" href="/web/views/modules/auth/auth.css">
+  <link rel="stylesheet" href="/web/views/components/login/login.css">
+  <link rel="stylesheet" href="/web/shared/account/password-recovery.css">
+  <script type="module" src="/web/shared/account/auth-intro.mjs"></script>
+  <script type="module" src="/web/shared/account/email-confirmation.mjs"></script>
+</head>
+<body>
+  <main class="layout-autenticacao pagina-recuperacao">
+    <div class="envoltorio-componente-auth">
+      <div class="grade-autenticacao">
+        <sige-auth-intro class="info-autenticacao"></sige-auth-intro>
+        <section class="cartao-autenticacao recuperacao-cartao" aria-labelledby="titulo-confirmacao">
+          <h1 id="titulo-confirmacao" tabindex="-1">Confirmar novo e-mail</h1>
+          <p class="subtitulo-cartao" id="explicacao-confirmacao">Confirme a alteração para usar este endereço no SIGE IFCE.</p>
+          <form class="formulario-autenticacao" id="form-confirmar-email" hidden>
+            <button type="submit" class="botao-primario">Confirmar meu e-mail</button>
+          </form>
+          <p id="mensagem-confirmacao" class="recuperacao-mensagem" role="status"></p>
+          <a class="recuperacao-link" href="/entrar">Ir para o login</a>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

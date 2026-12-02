@@ -3,10 +3,10 @@ import { createHash, randomBytes } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../../database/prisma.service';
 import type { Prisma } from '../../generated/prisma/client';
-import { publicAppUrl } from '../../common/public-app-url';
+import { publicAccountUrl } from '../../common/public-app-url';
 import { ResetPasswordDto } from './dto/password-recovery.dto';
 import { renderPasswordRecoveryEmail } from './password-recovery.email';
-import { sendRecoveryEmail } from './recovery-mail.sender';
+import { sendAccountEmail } from '../../common/account-mail.sender';
 
 const REQUEST_MESSAGE = 'Se o e-mail estiver cadastrado e ativo, você receberá um link para redefinir sua senha.';
 const INVALID_LINK = 'Este link é inválido, expirou ou já foi utilizado. Solicite um novo link.';
@@ -52,7 +52,7 @@ export class PasswordRecoveryService {
   private deliveryConfig(): DeliveryConfig {
     const apiKey = process.env.RESEND_API_KEY?.trim();
     const from = process.env.PASSWORD_RESET_FROM?.trim();
-    const url = this.recoveryUrl();
+    const url = publicAccountUrl('/recuperar-senha');
     if (!apiKey || !from || !url) {
       const missing = [
         !apiKey && 'RESEND_API_KEY',
@@ -70,18 +70,6 @@ export class PasswordRecoveryService {
     return { url, from, apiKey };
   }
 
-  private recoveryUrl(): URL | undefined {
-    try {
-      const url = new URL('/recuperar-senha', publicAppUrl());
-      const localHttp = process.env.NODE_ENV !== 'production' && url.protocol === 'http:' &&
-        ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-      if (!url.username && !url.password && (url.protocol === 'https:' || localHttp)) return url;
-    } catch {
-      return undefined;
-    }
-    return undefined;
-  }
-
   private async issue(where: Prisma.UserWhereUniqueInput, { url, from, apiKey }: DeliveryConfig) {
     const user = await this.prisma.user.findUnique({
       where, select: { id: true, email: true, isActive: true, sessionVersion: true },
@@ -96,19 +84,22 @@ export class PasswordRecoveryService {
     const cutoff = new Date(now.getTime() - REQUEST_INTERVAL_MS);
     const issued = await this.prisma.$executeRaw`
       INSERT INTO "PasswordResetToken" ("userId", "tokenHash", "email", "sessionVersion", "createdAt", "expiresAt")
-      VALUES (${user.id}, ${tokenHash}, ${email}, ${user.sessionVersion}, ${now}, ${expiresAt})
+      SELECT "id", ${tokenHash}, "email", "sessionVersion", ${now}, ${expiresAt}
+      FROM "User"
+      WHERE "id" = ${user.id} AND "email" = ${email}
+        AND "sessionVersion" = ${user.sessionVersion} AND "isActive" = true
       ON CONFLICT ("userId") DO UPDATE SET
         "tokenHash" = EXCLUDED."tokenHash", "email" = EXCLUDED."email",
         "sessionVersion" = EXCLUDED."sessionVersion", "createdAt" = EXCLUDED."createdAt",
         "expiresAt" = EXCLUDED."expiresAt"
-      WHERE "PasswordResetToken"."createdAt" <= ${cutoff}
-        OR "PasswordResetToken"."email" <> EXCLUDED."email"
-        OR "PasswordResetToken"."sessionVersion" <> EXCLUDED."sessionVersion"
+      WHERE "PasswordResetToken"."sessionVersion" < EXCLUDED."sessionVersion"
+        OR ("PasswordResetToken"."sessionVersion" = EXCLUDED."sessionVersion"
+          AND "PasswordResetToken"."createdAt" <= ${cutoff})
     `;
     if (!issued) return 'recent';
 
     url.hash = new URLSearchParams({ token }).toString();
-    const send = await sendRecoveryEmail(apiKey, from, email, renderPasswordRecoveryEmail(url, TOKEN_TTL_MINUTES));
+    const send = await sendAccountEmail(apiKey, from, email, renderPasswordRecoveryEmail(url, TOKEN_TTL_MINUTES));
     if (send.accepted === true) return 'sent';
 
     // Keep potentially delivered links valid after an ambiguous failure.

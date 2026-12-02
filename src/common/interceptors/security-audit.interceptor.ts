@@ -36,6 +36,7 @@ const administrativeRoutes: Readonly<Record<string, Target>> = Object.freeze({
 
 const otherKnownRoutes = new Set([
   'POST /auth/logout', 'POST /auth/password-change/request', 'PATCH /users/me',
+  'POST /users/me/email-change', 'POST /users/me/email-change/confirm',
   'POST /registrations/actions/:actionId', 'DELETE /registrations/actions/:actionId',
   'PATCH /notifications/:key/read', 'PATCH /notifications/read', 'POST /reports/scans/read', 'POST /reports/scans/organize',
   'POST /reports/scans/pdf',

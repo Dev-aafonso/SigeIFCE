@@ -135,6 +135,10 @@ async function bootstrap() {
     response.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
     response.sendFile(join(process.cwd(), 'web', 'password-recovery.html'));
   });
+  expressApp.get('/confirmar-email', (_request: Request, response: Response) => {
+    response.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+    response.sendFile(join(process.cwd(), 'web', 'email-confirmation.html'));
+  });
 
   // Endpoint publico de liveness para o Render, sem expor detalhes internos.
   expressApp.get('/health', (_request: Request, response: Response) => {

@@ -9,6 +9,7 @@
 } from 'class-validator';
 
 import { Match } from './match.decorator';
+import { NEW_PASSWORD_LENGTH_MESSAGE, NEW_PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '../password-policy';
 
 export class RegisterDto {
   @IsOptional() @IsIn(["ADMIN", "PROFESSOR", "ALUNO"]) role?: "ADMIN" | "PROFESSOR" | "ALUNO";
@@ -23,11 +24,13 @@ export class RegisterDto {
   @IsEmail()
   email!: string;
 
-  @IsNotEmpty()
-  @MinLength(6)
+  @IsString()
+  @MinLength(NEW_PASSWORD_MIN_LENGTH, { message: NEW_PASSWORD_LENGTH_MESSAGE })
+  @MaxLength(PASSWORD_MAX_LENGTH)
   password!: string;
 
-  @IsNotEmpty()
+  @IsString()
+  @MaxLength(PASSWORD_MAX_LENGTH)
   @Match('password', {
     message: 'As senhas não coincidem.',
   })
