@@ -48,14 +48,14 @@ export class JwtAuthGuard implements CanActivate {
       }
       const current = await this.prisma.user.findUnique({
         where: { id: payload.sub },
-        select: { id: true, email: true, role: true, sessionVersion: true, isActive: true },
+        select: { id: true, name: true, email: true, role: true, sessionVersion: true, isActive: true },
       });
       if (!current || current.isActive === false || current.sessionVersion !== payload.sv ||
           current.role !== payload.role) {
         throw new UnauthorizedException('Sessao revogada ou perfil alterado.');
       }
       // O perfil e o email nao sao aceitos diretamente do JWT antigo.
-      request.user = { sub: current.id, role: current.role, email: current.email };
+      request.user = { sub: current.id, name: current.name, role: current.role, email: current.email };
       return true;
     } catch {
       throw new UnauthorizedException('Token invÃ¡lido ou expirado.');
