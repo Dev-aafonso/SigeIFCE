@@ -3,7 +3,7 @@ import { UnauthorizedException } from '@nestjs/common';
 import { JwtAuthGuard } from './jwt-auth.guard';
 
 describe('JwtAuthGuard - sessao e perfis do banco', () => {
-  function setup(current: { id: string; email: string; role: string; sessionVersion: number } | null, payload: object) {
+  function setup(current: { id: string; name: string; email: string; role: string; sessionVersion: number } | null, payload: object) {
     const jwt = { verifyAsync: jest.fn(async () => payload) };
     const reflector = { getAllAndOverride: jest.fn(() => false) };
     const prisma = { user: { findUnique: jest.fn(async () => current) } };
@@ -13,12 +13,12 @@ describe('JwtAuthGuard - sessao e perfis do banco', () => {
       switchToHttp: () => ({ getRequest: () => request }) };
     return { guard, context, request, prisma };
   }
-  const user = { id: 'u1', email: 'u@test.invalid', role: 'ALUNO', sessionVersion: 2 };
+  const user = { id: 'u1', name: 'Usuária do SIGE', email: 'u@test.invalid', role: 'ALUNO', sessionVersion: 2 };
 
   it('aceita sessao atual e privilegios consultados no banco', async () => {
     const t = setup(user, { sub: 'u1', sv: 2, role: 'ALUNO' });
     await expect(t.guard.canActivate(t.context as never)).resolves.toBe(true);
-    expect(t.request.user).toEqual({ sub: 'u1', role: 'ALUNO', email: user.email });
+    expect(t.request.user).toEqual({ sub: 'u1', name: user.name, role: 'ALUNO', email: user.email });
   });
   it('rejeita token apos logout ou troca de senha', async () => {
     const t = setup(user, { sub: 'u1', sv: 1, role: 'ALUNO' });

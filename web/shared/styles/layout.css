@@ -183,81 +183,73 @@
   background-color: var(--fundo-barra-lateral);
 }
 
-.acoes-perfil {
-  display: flex;
-  align-items: center;
-  gap: var(--espacamento-xs);
-}
-
 .botao-perfil-usuario {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--espacamento-sm);
-  width: auto;
-  flex: 1;
-  min-width: 0;
-  padding: var(--espacamento-xs) var(--espacamento-sm);
-  background: transparent;
-  border: none;
-  border-radius: var(--raio-borda-sm);
-  cursor: pointer;
-  text-align: left;
+  gap: .65rem;
+  min-height: 3.75rem;
+  padding: .6rem .7rem;
+  background: var(--sige-surface-soft);
+  border: 1px solid var(--borda-barra-lateral);
+  border-radius: var(--raio-borda-padrao);
   text-decoration: none;
-  color: var(--texto-principal);
-  transition: background-color var(--transicao-suave);
+  color: var(--texto-claro);
+  transition: background-color var(--transicao-suave), border-color var(--transicao-suave);
 }
 
-.botao-perfil-usuario:hover {
+.botao-perfil-usuario:is(:hover, :focus-visible) {
   background-color: var(--botao-hover);
+  border-color: var(--ativo-borda);
 }
 
 .avatar-perfil {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 2.4rem;
+  height: 2.4rem;
   border-radius: 50%;
-  border: 2px solid var(--ativo-borda);
   color: var(--ativo-texto);
   background: var(--ativo-fundo);
+  font-size: var(--texto-sm);
   font-weight: 700;
-  flex-shrink: 0;
 }
 
 .info-perfil {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  align-items: flex-start;
+  gap: .2rem;
+  min-width: 0;
 }
 
 .nome-perfil {
-  font-weight: 600;
-  font-size: var(--texto-sm);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  color: var(--texto-claro);
+  overflow-wrap: anywhere;
+  font-weight: 700;
+  font-size: var(--texto-sm);
+  line-height: 1.25;
 }
 
 .cargo-perfil {
-  font-size: var(--texto-xs);
-  padding: 1px var(--espacamento-xs);
   border-radius: 999px;
-  color: #ffffff;
-  display: inline-block;
-  width: fit-content;
-  margin-top: 2px;
-  font-weight: 500;
+  padding: .12rem .45rem;
+  color: var(--ativo-texto);
+  background: var(--ativo-fundo);
+  font-size: var(--texto-xs);
+  font-weight: 650;
+  line-height: 1.35;
 }
 
-.cargo-perfil.badge-adm {
-  background-color: var(--cracha-adm-fundo);
+.cargo-perfil:empty {
+  display: none;
 }
-.cargo-perfil.badge-gestor {
-  background-color: var(--cracha-gestor-fundo);
-}
-.cargo-perfil.badge-aluno {
-  background-color: var(--cracha-aluno-fundo);
+
+.seta-perfil {
+  color: var(--ativo-texto);
 }
 
 .envoltorio-principal {
