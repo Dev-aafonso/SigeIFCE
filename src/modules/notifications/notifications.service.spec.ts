@@ -22,6 +22,9 @@ describe('NotificationsService', () => {
     const result = await service.list('u1');
     expect(db.registration.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: 'u1' } }));
     expect(db.certificate.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: 'u1', revokedAt: null } }));
+    expect(db.notificationRead.findMany).toHaveBeenCalledWith({
+      where: { userId: 'u1', key: { in: ['registration-created:r1', 'certificate:c1'] } }, select: { key: true },
+    });
     expect(result).toEqual(expect.arrayContaining([expect.objectContaining({ key: 'certificate:c1', read: true }), expect.objectContaining({ key: 'registration-created:r1', read: false })]));
   });
   it('só permite marcar uma notificação pertencente ao usuário', async () => {

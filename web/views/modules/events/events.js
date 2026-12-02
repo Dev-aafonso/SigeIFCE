@@ -1,4 +1,5 @@
 import { busyHandler, withButtonBusy } from '../../../shared/core/button-busy.mjs';
+import { avisarMudancaNotificacoes } from '../../../shared/core/notifications.mjs';
 import {
   buildActionPayload,
   buildEventPayload,
@@ -1717,6 +1718,7 @@ import { placeholderForFile, safeCoverUrl, showProgressiveCover } from "../../..
         throw new Error("A API não confirmou a inscrição nesta ação.");
       }
       registeredActionIds.add(String(actionId));
+      avisarMudancaNotificacoes();
       decrementKnownActionAvailability(actionId);
       updatePublicResults();
       button.textContent = "Inscrito";

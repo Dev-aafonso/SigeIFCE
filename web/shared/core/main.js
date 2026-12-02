@@ -2,8 +2,8 @@ import { router } from "./router.js";
 import { inicializarTema, definirPreferenciaTema, obterTemaEfetivo } from "./theme.js";
 import { canAccessModule, getRoleLabel, normalizeRole } from "./access-control.mjs";
 import { obterSessao } from "./session.mjs";
-import { aplicarAparencia, formatarDataLocal } from "./preferences.mjs";
-import { listarNotificacoes, marcarNotificacoesLidas } from "./notifications.mjs";
+import { aplicarAparencia } from "./preferences.mjs";
+import { inicializarSino } from "./notification-bell.mjs";
 
 document.addEventListener("DOMContentLoaded", () => {
   const menuNavegacao = document.querySelector(".menu-navegacao");
@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const menuMovel = window.matchMedia('(max-width: 768px), (orientation: landscape) and (max-height: 540px) and (pointer: coarse)');
   const conteudo = document.getElementById('area-conteudo');
   const cabecalho = document.querySelector('.cabecalho-topo');
+  const sino = inicializarSino();
   // Native dialog commands with a progressive fallback for other browsers.
   if (!('commandForElement' in HTMLButtonElement.prototype)) {
     document.addEventListener('click', event => {
@@ -70,6 +71,7 @@ document.addEventListener("DOMContentLoaded", () => {
     painelFundoLateral?.classList.toggle('mostrar', gavetaAberta);
     document.body.classList.toggle('menu-lateral-aberto', gavetaAberta);
     if (conteudo) conteudo.inert = gavetaAberta;
+    if (gavetaAberta) sino.close();
     const notificacoes = cabecalho?.querySelector('#botao-notificacoes');
     if (notificacoes) notificacoes.inert = gavetaAberta;
   }
@@ -135,66 +137,17 @@ document.addEventListener("DOMContentLoaded", () => {
     fecharBarraLateral();
   });
 
-  const botaoNotificacoes = document.getElementById("botao-notificacoes");
-  const popoverNotificacoes = document.getElementById("popover-notificacoes");
-  const listaNotificacoes = document.getElementById("notificacoes-lista");
-  const statusNotificacoes = document.getElementById("notificacoes-status");
-  let consultaNotificacoes;
-  async function carregarNotificacoes() {
-    consultaNotificacoes?.abort();
-    const controller = new AbortController();
-    consultaNotificacoes = controller;
-    statusNotificacoes.textContent = "Carregando avisos...";
-    try {
-      const avisos = await listarNotificacoes(controller.signal);
-      if (controller.signal.aborted) return;
-      listaNotificacoes.replaceChildren();
-      statusNotificacoes.textContent = avisos.length ? `${avisos.filter(item => !item.read).length} não lida(s)` : "Nenhuma notificação por enquanto.";
-      for (const aviso of avisos) {
-        const item = document.createElement("li");
-        const texto = document.createElement("p"); texto.textContent = aviso.message;
-        const data = document.createElement("time"); data.dateTime = aviso.date;
-        data.textContent = formatarDataLocal(aviso.date);
-        item.append(texto, data);
-        if (!aviso.read) {
-          const botao = document.createElement("button"); botao.type = "button"; botao.textContent = "Marcar como lida";
-          botao.addEventListener("click", async () => {
-            botao.disabled = true;
-            try {
-              await marcarNotificacoesLidas(aviso.key);
-              popoverNotificacoes.focus();
-            } catch { statusNotificacoes.textContent = "Não foi possível marcar o aviso como lido."; botao.disabled = false; }
-          });
-          item.append(botao);
-        }
-        listaNotificacoes.append(item);
-      }
-    } catch {
-      if (controller.signal.aborted) return;
-      listaNotificacoes.replaceChildren();
-      statusNotificacoes.textContent = "Não foi possível carregar as notificações.";
-    }
-  }
-  botaoNotificacoes?.addEventListener("click", () => {
-    if (!popoverNotificacoes) return;
-    popoverNotificacoes.togglePopover();
-  });
-  popoverNotificacoes?.addEventListener("toggle", event => {
-    const aberto = event.newState === "open";
-    botaoNotificacoes?.setAttribute("aria-expanded", String(aberto));
-    if (aberto) { carregarNotificacoes(); popoverNotificacoes.tabIndex = -1; popoverNotificacoes.focus(); }
-    else {
-      consultaNotificacoes?.abort();
-      if (popoverNotificacoes.contains(document.activeElement)) botaoNotificacoes?.focus();
-    }
-  });
-  document.addEventListener('sige:notifications-changed', () => {
-    if (popoverNotificacoes?.matches(':popover-open')) void carregarNotificacoes();
+  document.getElementById('abrir-perfil-usuario')?.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    fecharBarraLateral();
+    void window.navegarParaModulo('config', 'perfil');
   });
 
   router.init();
 
   function mostrarSessao(usuario) {
+    sino.setSession(usuario);
     const cargo = normalizeRole(usuario?.role);
     const menuCarregando = menuNavegacao?.hidden;
     for (const grupo of menuNavegacao?.querySelectorAll('.grupo-menu') ?? []) {
@@ -209,17 +162,18 @@ document.addEventListener("DOMContentLoaded", () => {
     if (menuCarregando && document.body.classList.contains('menu-lateral-aberto') && document.activeElement === alternadorBarraLateral) {
       menuNavegacao?.querySelector('.botao-menu:not([hidden])')?.focus();
     }
-    if (!usuario || typeof usuario !== "object") return;
+    exibirIdentidade(usuario);
+  }
 
-    const nome = usuario.name || usuario.nome || usuario.email || "Usuário";
-    for (const id of ["nome-usuario", "nome-usuario-modal"]) {
-      const elemento = document.getElementById(id);
-      if (elemento) elemento.textContent = nome;
-    }
-    for (const id of ["cargo-usuario", "cargo-usuario-modal"]) {
-      const elemento = document.getElementById(id);
-      if (elemento && cargo) elemento.textContent = getRoleLabel(cargo);
-    }
+  function exibirIdentidade(usuario) {
+    const cargo = normalizeRole(usuario?.role);
+    const nome = usuario?.name || usuario?.nome || usuario?.email || (cargo ? 'Usuário' : 'Minha conta');
+    document.getElementById('nome-usuario').textContent = nome;
+    const roleLabel = document.getElementById('cargo-usuario');
+    roleLabel.textContent = cargo ? getRoleLabel(cargo) : '';
+    roleLabel.dataset.role = cargo;
+    document.getElementById('avatar-usuario').textContent = nome.trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('').toUpperCase();
+    if (!usuario) return;
     const usuarioAtualizado = {
       id: usuario.id ?? usuario.sub,
       name: nome,
@@ -227,8 +181,8 @@ document.addEventListener("DOMContentLoaded", () => {
       role: cargo,
     };
     try { localStorage.setItem("sige_user", JSON.stringify(usuarioAtualizado)); } catch {}
-    window.dispatchEvent(new CustomEvent("sige:user-updated", { detail: usuarioAtualizado }));
   }
+  document.addEventListener('sige:profile-updated', event => exibirIdentidade(event.detail));
   let sessaoConfirmada = false;
   document.addEventListener('sige:session-confirmed', event => {
     sessaoConfirmada = true;

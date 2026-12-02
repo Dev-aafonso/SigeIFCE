@@ -4,7 +4,7 @@ import { PasswordRecoveryService } from './password-recovery.service';
 
 describe('PasswordRecoveryService.request', () => {
   const originalEnv = process.env;
-  const account = { id: 'user-qa', isActive: true, sessionVersion: 1 };
+  const account = { id: 'user-qa', email: 'user@example.test', isActive: true, sessionVersion: 1 };
   const prisma = {
     user: { findUnique: jest.fn<() => Promise<typeof account | null>>() },
     $executeRaw: jest.fn<() => Promise<number>>(),
@@ -130,5 +130,20 @@ describe('PasswordRecoveryService.request', () => {
     await new Promise(resolve => setImmediate(resolve));
     expect(send).not.toHaveBeenCalled();
     expect(prisma.$executeRaw).not.toHaveBeenCalled();
+  });
+
+  it('para a troca autenticada, busca pelo identificador da sessão e envia ao endereço cadastrado', async () => {
+    const send = jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 200 }));
+    await expect(service.requestForUser(account.id)).resolves.toEqual({ message: expect.stringContaining('Link solicitado') });
+    expect(prisma.user.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { id: account.id } }));
+    const mail = JSON.parse(String(send.mock.calls[0][1]?.body));
+    expect(mail.to).toEqual([account.email]);
+    expect(mail.text).toContain('/recuperar-senha#token=');
+  });
+
+  it('sinaliza indisponibilidade somente ao solicitante autenticado quando o provedor recusa', async () => {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 403 }));
+    await expect(service.requestForUser(account.id)).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(prisma.passwordResetToken.deleteMany).toHaveBeenCalledTimes(1);
   });
 });

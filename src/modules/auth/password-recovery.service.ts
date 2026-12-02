@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Logger, ServiceUnavailableException } 
 import { createHash, randomBytes } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../../database/prisma.service';
+import type { Prisma } from '../../generated/prisma/client';
 import { publicAppUrl } from '../../common/public-app-url';
 import { ResetPasswordDto } from './dto/password-recovery.dto';
 import { renderPasswordRecoveryEmail } from './password-recovery.email';
@@ -12,6 +13,7 @@ const INVALID_LINK = 'Este link é inválido, expirou ou já foi utilizado. Soli
 const TOKEN_TTL_MINUTES = 30;
 const TOKEN_TTL_MS = TOKEN_TTL_MINUTES * 60_000;
 const REQUEST_INTERVAL_MS = 2 * 60_000;
+type DeliveryConfig = { apiKey: string; from: string; url: URL };
 
 function digest(token: string) {
   return createHash('sha256').update(token).digest('hex');
@@ -25,6 +27,29 @@ export class PasswordRecoveryService {
   constructor(private readonly prisma: PrismaService) {}
 
   request(email: string) {
+    const delivery = this.deliveryConfig();
+    void this.issue({ email: email.trim().toLowerCase() }, delivery).catch(() => this.logProcessingFailure());
+    return { message: REQUEST_MESSAGE };
+  }
+
+  async requestForUser(id: string) {
+    const delivery = this.deliveryConfig();
+    const state = await this.issue({ id }, delivery).catch(() => {
+      this.logProcessingFailure();
+      return 'failed';
+    });
+    if (state === 'failed') throw new ServiceUnavailableException('Não foi possível enviar o link agora.');
+    const message = state === 'sent'
+      ? 'Link solicitado. Confira o e-mail cadastrado na sua conta.'
+      : 'Confira se o link chegou ao e-mail da sua conta. Se você já pediu um, use a mensagem mais recente.';
+    return { message };
+  }
+
+  private logProcessingFailure() {
+    this.logger.warn('Falha ao processar recuperação de senha. Verifique o banco de dados e a conexão com o Resend.');
+  }
+
+  private deliveryConfig(): DeliveryConfig {
     const apiKey = process.env.RESEND_API_KEY?.trim();
     const from = process.env.PASSWORD_RESET_FROM?.trim();
     const url = this.recoveryUrl();
@@ -42,11 +67,7 @@ export class PasswordRecoveryService {
     }
     this.configurationWarning = undefined;
 
-    // Respond before looking up the account or calling the mail provider.
-    void this.issue(email.trim().toLowerCase(), url, from, apiKey).catch(() => {
-      this.logger.warn('Falha ao processar recuperação de senha. Verifique o banco de dados e a conexão com o Resend.');
-    });
-    return { message: REQUEST_MESSAGE };
+    return { url, from, apiKey };
   }
 
   private recoveryUrl(): URL | undefined {
@@ -61,11 +82,12 @@ export class PasswordRecoveryService {
     return undefined;
   }
 
-  private async issue(email: string, url: URL, from: string, apiKey: string) {
+  private async issue(where: Prisma.UserWhereUniqueInput, { url, from, apiKey }: DeliveryConfig) {
     const user = await this.prisma.user.findUnique({
-      where: { email }, select: { id: true, isActive: true, sessionVersion: true },
+      where, select: { id: true, email: true, isActive: true, sessionVersion: true },
     });
-    if (!user?.isActive) return;
+    if (!user?.isActive) return 'failed';
+    const { email } = user;
 
     const token = randomBytes(32).toString('base64url');
     const tokenHash = digest(token);
@@ -83,20 +105,21 @@ export class PasswordRecoveryService {
         OR "PasswordResetToken"."email" <> EXCLUDED."email"
         OR "PasswordResetToken"."sessionVersion" <> EXCLUDED."sessionVersion"
     `;
-    if (!issued) return;
+    if (!issued) return 'recent';
 
     url.hash = new URLSearchParams({ token }).toString();
     const send = await sendRecoveryEmail(apiKey, from, email, renderPasswordRecoveryEmail(url, TOKEN_TTL_MINUTES));
-    if (send.accepted === true) return;
+    if (send.accepted === true) return 'sent';
 
     // Keep potentially delivered links valid after an ambiguous failure.
     if (send.possiblyAccepted) {
       const status = send.status ? `HTTP ${send.status}` : 'falha de conexão';
       this.logger.warn(`Não foi possível confirmar o envio do link de recuperação (${status}).`);
-      return;
+      return 'pending';
     }
     this.logger.warn(`Resend recusou o envio do link de recuperação (HTTP ${send.status}).`);
     await this.prisma.passwordResetToken.deleteMany({ where: { userId: user.id, tokenHash } });
+    return 'failed';
   }
 
   async reset(dto: ResetPasswordDto) {

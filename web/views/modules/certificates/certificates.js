@@ -1,4 +1,5 @@
 import { busyHandler } from '../../../shared/core/button-busy.mjs';
+import { avisarMudancaNotificacoes } from '../../../shared/core/notifications.mjs';
 import { renderEventSuggestions, bindEventSuggestionDismissal } from '../../../shared/core/event-suggestions.mjs';
 
 (() => {
@@ -125,7 +126,12 @@ import { renderEventSuggestions, bindEventSuggestionDismissal } from '../../../s
     const id=personalEventId;if(!id||!personalEligible||issuing)return;
     if(!window.confirm('Emitir seu certificado consolidado para este evento?'))return;
     issuing=true;$('emitir-certificado-pessoal').disabled=true;
-    try{await issue(id);msg('estado-elegibilidade-pessoal','Certificado emitido. Consulte a lista para baixar o PDF.','sucesso');await loadMine();}
+    try {
+      await issue(id);
+      avisarMudancaNotificacoes();
+      msg('estado-elegibilidade-pessoal','Certificado emitido. Consulte a lista para baixar o PDF.','sucesso');
+      await loadMine();
+    }
     catch(error){msg('estado-elegibilidade-pessoal',error.message,'erro');}
     finally{issuing=false;$('emitir-certificado-pessoal').disabled=!personalEligible;}
   }

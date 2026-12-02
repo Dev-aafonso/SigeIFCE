@@ -9,7 +9,6 @@ import * as argon2 from 'argon2';
 import { UserRole } from '../../generated/prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
-import { ChangePasswordDto } from './dto/change-password.dto';
 
 @Injectable()
 export class UsersService {
@@ -56,19 +55,26 @@ export class UsersService {
       throw new BadRequestException('O nome deve ter pelo menos 2 caracteres.');
     }
 
-    const existing = await this.prisma.user.findUnique({
-      where: { email },
-      select: { id: true },
+    const current = await this.prisma.user.findUnique({
+      where: { id },
+      select: { email: true, sessionVersion: true, password: true, isActive: true },
     });
-
-    if (existing && existing.id !== id) {
-      throw new ConflictException('Este e-mail já está em uso.');
+    if (!current?.isActive) throw new NotFoundException('Usuário não encontrado.');
+    const changingEmail = email !== current.email;
+    if (changingEmail && (!dto.currentPassword || !await argon2.verify(current.password, dto.currentPassword))) {
+      throw new UnauthorizedException('Confirme a senha atual para alterar o e-mail.');
     }
 
     try {
       return await this.prisma.user.update({
-        where: { id },
-        data: { name, email, ...(dto.enrollmentNumber !== undefined ? { enrollmentNumber: dto.enrollmentNumber.trim() || null } : {}), ...(dto.course !== undefined ? { course: dto.course.trim() || null } : {}), ...(dto.campus !== undefined ? { campus: dto.campus.trim() || null } : {}) },
+        where: { id, ...(changingEmail ? { email: current.email, sessionVersion: current.sessionVersion, isActive: true } : {}) },
+        data: {
+          name,
+          ...(changingEmail ? { email, sessionVersion: { increment: 1 } } : {}),
+          ...(dto.enrollmentNumber !== undefined ? { enrollmentNumber: dto.enrollmentNumber.trim() || null } : {}),
+          ...(dto.course !== undefined ? { course: dto.course.trim() || null } : {}),
+          ...(dto.campus !== undefined ? { campus: dto.campus.trim() || null } : {}),
+        },
         select: { id: true, name: true, email: true, role: true, isActive: true, lastAccessAt: true, enrollmentNumber: true, course: true, campus: true },
       });
     } catch (error: unknown) {
@@ -87,52 +93,12 @@ export class UsersService {
         'code' in error &&
         error.code === 'P2025'
       ) {
+        if (changingEmail) throw new ConflictException('Os dados da conta mudaram. Entre novamente e tente outra vez.');
         throw new NotFoundException('Usuário não encontrado.');
       }
 
       throw error;
     }
-  }
-
-  async changeMyPassword(id: string, dto: ChangePasswordDto) {
-    if (dto.newPassword !== dto.passwordConfirmation) {
-      throw new BadRequestException(
-        'A confirmação não corresponde à nova senha.',
-      );
-    }
-
-    if (dto.currentPassword === dto.newPassword) {
-      throw new BadRequestException(
-        'A nova senha deve ser diferente da senha atual.',
-      );
-    }
-
-    const user = await this.prisma.user.findUnique({
-      where: { id },
-      select: { id: true, password: true },
-    });
-
-    if (!user) {
-      throw new NotFoundException('Usuário não encontrado.');
-    }
-
-    const validPassword = await argon2.verify(
-      user.password,
-      dto.currentPassword,
-    );
-
-    if (!validPassword) {
-      throw new UnauthorizedException('A senha atual está incorreta.');
-    }
-
-    const passwordHash = await argon2.hash(dto.newPassword);
-
-    await this.prisma.user.update({
-      where: { id },
-      data: { password: passwordHash, sessionVersion: { increment: 1 } },
-    });
-
-    return { message: 'Senha alterada com sucesso.' };
   }
 
   async updateRole(id: string, role: UserRole) {

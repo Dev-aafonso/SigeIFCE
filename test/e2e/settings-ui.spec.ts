@@ -5,7 +5,7 @@ const allModules = ['dashboard', 'events', 'registrations', 'participants', 'cer
 const permitted = {
   ADMIN: allModules,
   PROFESSOR: allModules.filter(module => module !== 'users'),
-  ALUNO: ['dashboard', 'events', 'registrations', 'certificates'],
+  ALUNO: ['dashboard', 'events', 'registrations', 'certificates', 'config'],
 };
 
 for (const [role, modules] of Object.entries(permitted)) {
@@ -73,13 +73,11 @@ test('Configurações aplica preferências, mostra vínculo e confirma ações s
   await page.getByRole('button', { name: 'Salvar preferências' }).click();
   await section('Instituição').click();
   await expect(page.locator('#config-campus')).toHaveText(profile.campus);
-  await expect(page.getByRole('button', { name: 'Editar dados do perfil' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Editar dados do perfil' })).toBeVisible();
   await page.getByText('Referências deste navegador', { exact: true }).click();
   await expect(page.getByLabel('Campus de referência')).toHaveValue('Quixadá');
   await section('Segurança').click();
-  await page.getByRole('button', { name: 'Alterar senha', exact: true }).click();
-  await expect(page.getByLabel('Senha atual *', { exact: true })).toBeVisible();
-  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Enviar link de confirmação' })).toBeVisible();
   const signout = page.getByRole('button', { name: 'Encerrar todas as sessões' });
   await signout.click();
   const confirm = page.getByRole('dialog', { name: 'Encerrar todas as sessões?' });
@@ -97,12 +95,46 @@ test('Configurações aplica preferências, mostra vínculo e confirma ações s
   await expect(page.locator('html')).toHaveAttribute('theme', 'dark');
   expect(await page.locator('.sige-config').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy();
   await page.reload();
-  await expect(page.getByLabel('Fuso horário')).toHaveValue('America/Manaus');
+  await expect(section('Aparência')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('html')).toHaveCSS('font-size', '18px');
-  await section('Aparência').click();
   await page.getByRole('button', { name: 'Restaurar aparência padrão' }).click();
   await expect(page.locator('html')).toHaveCSS('font-size', '16px');
   await expect(page.getByLabel('Reduzir animações')).not.toBeChecked();
+  await section('Geral').click();
+  await expect(page.getByLabel('Fuso horário')).toHaveValue('America/Manaus');
+});
+
+test('aluno edita o perfil nas Configurações e pede o link de senha pela conta autenticada', async ({ page }) => {
+  const student = { ...profile, role: 'ALUNO' };
+  await page.route('**/auth/me', route => route.fulfill({ json: student }));
+  await page.route('**/users/me', route => {
+    if (route.request().method() === 'PATCH') {
+      const data = route.request().postDataJSON();
+      expect(data).not.toHaveProperty('currentPassword');
+      return route.fulfill({ json: { ...student, ...data } });
+    }
+    return route.fulfill({ json: student });
+  });
+  await page.route('**/auth/password-change/request', route => {
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().postData()).toBeNull();
+    return route.fulfill({ status: 202, json: { message: 'Link solicitado. Confira o e-mail cadastrado na sua conta.' } });
+  });
+  await page.goto('/configuracoes/perfil');
+  const name = page.getByLabel('Nome completo', { exact: true });
+  await expect(name).toHaveValue(student.name);
+  const email = page.getByLabel('E-mail da conta');
+  await email.fill('novo@example.test');
+  await expect(page.getByLabel('Senha atual')).toHaveAttribute('required', '');
+  await email.fill(student.email);
+  await expect(page.getByLabel('Senha atual')).toBeHidden();
+  await name.fill('Conta QA atualizada');
+  await page.getByRole('button', { name: 'Salvar dados do perfil' }).click();
+  await expect(page.locator('#nome-usuario')).toHaveText('Conta QA atualizada');
+  await page.getByRole('link', { name: 'Alterar senha' }).click();
+  await expect(page).toHaveURL(/\/configuracoes\/seguranca$/);
+  await page.getByRole('button', { name: 'Enviar link de confirmação' }).click();
+  await expect(page.locator('#config-senha-feedback')).toContainText('Link solicitado');
 });
 
 test('central de avisos atualiza o estado de leitura e auditoria filtra por período', async ({ page }) => {

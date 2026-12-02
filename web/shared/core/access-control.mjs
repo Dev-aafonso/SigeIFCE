@@ -35,6 +35,7 @@ const ROLE_MODULES = Object.freeze({
     "events",
     "registrations",
     "certificates",
+    "config",
   ]),
 });
 

@@ -31,6 +31,8 @@ test("os endereços canônicos são estáveis e seguros", () => {
   assert.equal(caminhoDaRota({ module: "auth", component: "login" }), "/entrar");
   assert.equal(caminhoDaRota({ module: "../../admin" }), "/entrar");
   assert.equal(chaveDaRota({ module: "config" }), "/configuracoes");
+  assert.deepEqual(interpretarRota('', '/configuracoes/perfil'), { module: 'config', component: 'perfil' });
+  assert.equal(chaveDaRota({ module: 'config', component: 'seguranca' }), '/configuracoes/seguranca');
   for (const module of MODULES.filter(name => name !== 'auth')) assert.deepEqual(interpretarRota('', caminhoDaRota({ module })), { module, component: null });
   for (const component of AUTH_COMPONENTS) assert.deepEqual(interpretarRota('', caminhoDaRota({ module: 'auth', component })), { module: 'auth', component });
   assert.deepEqual(interpretarRota('#area-conteudo', '/eventos'), { module: 'events', component: null });
