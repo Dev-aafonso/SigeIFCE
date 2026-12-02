@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Logger, ServiceUnavailableException } 
 import { createHash, randomBytes } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../../database/prisma.service';
+import { publicAppUrl } from '../../common/public-app-url';
 import { ResetPasswordDto } from './dto/password-recovery.dto';
 
 const REQUEST_MESSAGE = 'Se o e-mail estiver cadastrado e ativo, você receberá um link para redefinir sua senha.';
@@ -16,29 +17,45 @@ function digest(token: string) {
 @Injectable()
 export class PasswordRecoveryService {
   private readonly logger = new Logger(PasswordRecoveryService.name);
+  private configurationWarning?: string;
 
   constructor(private readonly prisma: PrismaService) {}
 
   request(email: string) {
     const apiKey = process.env.RESEND_API_KEY?.trim();
     const from = process.env.PASSWORD_RESET_FROM?.trim();
-    let url: URL;
-    try {
-      url = new URL('/recuperar-senha', process.env.APP_URL);
-    } catch {
+    const url = this.recoveryUrl();
+    if (!apiKey || !from || !url) {
+      const missing = [
+        !apiKey && 'RESEND_API_KEY',
+        !from && 'PASSWORD_RESET_FROM',
+        !url && 'APP_URL (origem HTTPS)',
+      ].filter(Boolean).join(', ');
+      if (this.configurationWarning !== missing) {
+        this.logger.warn(`Recuperação de senha indisponível. Confira a configuração de: ${missing}.`);
+        this.configurationWarning = missing;
+      }
       throw new ServiceUnavailableException('A recuperação por e-mail está indisponível no momento.');
     }
-    const localHttp = process.env.NODE_ENV !== 'production' && url.protocol === 'http:' &&
-      ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-    if (!apiKey || !from || url.username || url.password || (url.protocol !== 'https:' && !localHttp)) {
-      throw new ServiceUnavailableException('A recuperação por e-mail está indisponível no momento.');
-    }
+    this.configurationWarning = undefined;
 
     // Respond before looking up the account or calling the mail provider.
     void this.issue(email.trim().toLowerCase(), url, from, apiKey).catch(() => {
-      this.logger.warn('Não foi possível concluir o envio de um link de recuperação.');
+      this.logger.warn('Falha ao processar recuperação de senha. Verifique o banco de dados e a conexão com o Resend.');
     });
     return { message: REQUEST_MESSAGE };
+  }
+
+  private recoveryUrl(): URL | undefined {
+    try {
+      const url = new URL('/recuperar-senha', publicAppUrl());
+      const localHttp = process.env.NODE_ENV !== 'production' && url.protocol === 'http:' &&
+        ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+      if (!url.username && !url.password && (url.protocol === 'https:' || localHttp)) return url;
+    } catch {
+      return undefined;
+    }
+    return undefined;
   }
 
   private async issue(email: string, url: URL, from: string, apiKey: string) {
@@ -78,7 +95,12 @@ export class PasswordRecoveryService {
       redirect: 'error',
     });
     await response.body?.cancel().catch(() => {});
-    if (!response.ok) throw new Error('Falha no serviço de e-mail.');
+    if (!response.ok) {
+      // Record only the provider status. Its payload can contain addresses or
+      // configuration values. This attempt's token was never sent.
+      this.logger.warn(`Resend recusou o envio do link de recuperação (HTTP ${response.status}).`);
+      await this.prisma.passwordResetToken.deleteMany({ where: { userId: user.id, tokenHash } });
+    }
   }
 
   async reset(dto: ResetPasswordDto) {

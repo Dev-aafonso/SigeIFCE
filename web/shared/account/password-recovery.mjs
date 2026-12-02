@@ -109,6 +109,10 @@ async function submit(event) {
     });
     const data = await response.json().catch(() => null);
     if (controller.signal.aborted) return;
+    if (!resetting && response.status === 503) {
+      feedback('O envio do link de recuperação está temporariamente indisponível. Tente novamente mais tarde.', 'erro');
+      return;
+    }
     if (!response.ok || typeof data?.message !== 'string') {
       const error = Array.isArray(data?.message) ? data.message.join(' ') : data?.message;
       feedback(typeof error === 'string' && error ? error : 'Não foi possível concluir a solicitação.', 'erro');

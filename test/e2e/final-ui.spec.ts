@@ -80,6 +80,19 @@ test('usa a grade do login na recuperação e adapta o formulário em telas pequ
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(844);
 });
 
+test('recuperação indisponível explica a falha e preserva o e-mail digitado', async ({ page }) => {
+  await page.route('**/auth/forgot-password', route =>
+    route.fulfill({ status: 503, json: { message: 'Erro interno do servidor.' } }));
+  await page.goto('/recuperar-senha');
+  const email = page.getByLabel('E-mail');
+  await email.fill('aluno@example.test');
+  const send = page.getByRole('button', { name: 'Enviar link de recuperação' });
+  await send.click();
+  await expect(page.getByRole('status')).toContainText('temporariamente indisponível');
+  await expect(email).toHaveValue('aluno@example.test');
+  await expect(send).toBeEnabled();
+});
+
 test('carrega e abre o VLibras sob demanda com a cor institucional', async ({ page }) => {
   let requests = 0;
   await page.route('https://vlibras.gov.br/app/vlibras-plugin.js', route => {
@@ -89,7 +102,13 @@ test('carrega e abre o VLibras sob demanda com a cor institucional', async ({ pa
       body: [
         'const widgetButton = document.createElement("button");',
         'widgetButton.textContent = "Intérprete de teste";',
-        'widgetButton.addEventListener("click", () => { widgetButton.textContent = "Intérprete aberto"; });',
+        'widgetButton.addEventListener("click", () => {',
+        '  const panel = document.createElement("div");',
+        '  panel.id = "vlibras-app-root";',
+        '  panel.dataset.active = "true";',
+        '  document.body.append(panel);',
+        '  widgetButton.textContent = "Intérprete aberto";',
+        '});',
         'document.body.append(widgetButton);',
         'window.VLibrasWidget = { initBtn: widgetButton };',
       ].join('\n'),
@@ -107,6 +126,16 @@ test('carrega e abre o VLibras sob demanda com a cor institucional', async ({ pa
   await expect(official).toBeVisible();
   await expect(official).toHaveCSS('background-color', 'rgb(23, 107, 64)');
   expect(requests).toBe(1);
+});
+
+test('VLibras oferece nova tentativa quando o script oficial falha', async ({ page }) => {
+  await page.route('https://vlibras.gov.br/app/vlibras-plugin.js', route => route.abort());
+  await page.goto('/entrar');
+  await expect(page.getByRole('heading', { name: 'Faça seu Login' })).toBeVisible();
+  const trigger = page.getByRole('button', { name: 'VLibras', exact: true });
+  await trigger.click();
+  await expect(page.locator('#sige-vlibras-status')).toContainText('Tente novamente');
+  await expect(trigger).toBeEnabled();
 });
 
 test.describe('celular deitado', () => {
