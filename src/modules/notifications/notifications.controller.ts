@@ -12,6 +12,9 @@ export class NotificationsController {
     return id;
   }
   @Get() list(@Req() request: AuthenticatedRequest) { return this.notifications.list(this.userId(request)); }
+  @Patch('read') readAll(@Req() request: AuthenticatedRequest) {
+    return this.notifications.markAllRead(this.userId(request));
+  }
   @Patch(':key/read') read(@Req() request: AuthenticatedRequest, @Param('key') key: string) {
     return this.notifications.markRead(this.userId(request), key);
   }

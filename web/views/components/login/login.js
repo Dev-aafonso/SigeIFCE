@@ -1,3 +1,5 @@
+import { confirmarSessao } from "../../../shared/core/session.mjs";
+
 const AUTH_ROUTES = {
   login: "/auth/login",
   register: "/auth/register",
@@ -68,6 +70,7 @@ function saveSession(data) {
   try {
     localStorage.setItem("sige_user", JSON.stringify(user));
   } catch {}
+  confirmarSessao(user);
   return user;
 }
 

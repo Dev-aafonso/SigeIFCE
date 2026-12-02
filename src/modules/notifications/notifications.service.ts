@@ -37,4 +37,11 @@ export class NotificationsService {
     });
     return { ok: true };
   }
+
+  async markAllRead(userId: string) {
+    const items = await this.list(userId);
+    const data = items.filter(item => !item.read).map(({ key }) => ({ userId, key }));
+    if (!data.length) return { count: 0 };
+    return this.prisma.notificationRead.createMany({ data, skipDuplicates: true });
+  }
 }

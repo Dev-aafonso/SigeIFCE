@@ -1,5 +1,9 @@
 import { router } from "./router.js";
 import { inicializarTema, definirPreferenciaTema, obterTemaEfetivo } from "./theme.js";
+import { canAccessModule, getRoleLabel, normalizeRole } from "./access-control.mjs";
+import { obterSessao } from "./session.mjs";
+import { aplicarAparencia, formatarDataLocal } from "./preferences.mjs";
+import { listarNotificacoes, marcarNotificacoesLidas } from "./notifications.mjs";
 
 document.addEventListener("DOMContentLoaded", () => {
   const menuNavegacao = document.querySelector(".menu-navegacao");
@@ -35,6 +39,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Uma única origem de verdade para o tema, inclusive para a tela Configurações.
   inicializarTema();
+  aplicarAparencia();
   if (botaoTema) {
     const escuro = obterTemaEfetivo() === "dark";
     botaoTema.setAttribute("aria-pressed", String(escuro));
@@ -53,28 +58,36 @@ document.addEventListener("DOMContentLoaded", () => {
     botaoTema.setAttribute("title", escuro ? "Ativar tema claro" : "Ativar tema escuro");
   });
 
+  let recolhidaNoDesktop = false;
   function sincronizarBarraLateral() {
-    const aberta = Boolean(barraLateral?.classList.contains('abrir'));
-    if (barraLateral) barraLateral.inert = menuMovel.matches && !aberta;
-    alternadorBarraLateral?.setAttribute('aria-expanded', String(!menuMovel.matches || aberta));
-    if (conteudo) conteudo.inert = menuMovel.matches && aberta;
+    const gavetaAberta = menuMovel.matches && Boolean(barraLateral?.classList.contains('abrir'));
+    const recolhida = !menuMovel.matches && recolhidaNoDesktop;
+    const aberta = menuMovel.matches ? gavetaAberta : !recolhida;
+    barraLateral?.classList.toggle('recolhida', recolhida);
+    if (barraLateral) barraLateral.inert = !aberta;
+    alternadorBarraLateral?.setAttribute('aria-expanded', String(aberta));
+    alternadorBarraLateral?.setAttribute('title', aberta ? 'Recolher menu lateral' : 'Abrir menu lateral');
+    painelFundoLateral?.classList.toggle('mostrar', gavetaAberta);
+    document.body.classList.toggle('menu-lateral-aberto', gavetaAberta);
+    if (conteudo) conteudo.inert = gavetaAberta;
     const notificacoes = cabecalho?.querySelector('#botao-notificacoes');
-    if (notificacoes) notificacoes.inert = menuMovel.matches && aberta;
+    if (notificacoes) notificacoes.inert = gavetaAberta;
   }
   function fecharBarraLateral(restaurarFoco = false) {
     barraLateral?.classList.remove("abrir");
-    painelFundoLateral?.classList.remove("mostrar");
-    document.body.classList.remove("menu-lateral-aberto");
     sincronizarBarraLateral();
     if (restaurarFoco) alternadorBarraLateral?.focus();
   }
 
   alternadorBarraLateral?.addEventListener("click", () => {
+    if (!menuMovel.matches) {
+      recolhidaNoDesktop = !recolhidaNoDesktop;
+      sincronizarBarraLateral();
+      return;
+    }
     const aberta = barraLateral?.classList.toggle("abrir") ?? false;
-    painelFundoLateral?.classList.toggle("mostrar", aberta);
-    document.body.classList.toggle("menu-lateral-aberto", aberta);
     sincronizarBarraLateral();
-    if (aberta && menuMovel.matches) barraLateral?.querySelector('.botao-menu:not([hidden])')?.focus();
+    if (aberta) barraLateral?.querySelector('.botao-menu:not([hidden])')?.focus();
     else if (!aberta) alternadorBarraLateral?.focus();
   });
 
@@ -126,35 +139,41 @@ document.addEventListener("DOMContentLoaded", () => {
   const popoverNotificacoes = document.getElementById("popover-notificacoes");
   const listaNotificacoes = document.getElementById("notificacoes-lista");
   const statusNotificacoes = document.getElementById("notificacoes-status");
+  let consultaNotificacoes;
   async function carregarNotificacoes() {
+    consultaNotificacoes?.abort();
+    const controller = new AbortController();
+    consultaNotificacoes = controller;
     statusNotificacoes.textContent = "Carregando avisos...";
     try {
-      const resposta = await fetch("/notifications", { credentials: "same-origin" });
-      if (!resposta.ok) throw new Error();
-      const avisos = await resposta.json();
+      const avisos = await listarNotificacoes(controller.signal);
+      if (controller.signal.aborted) return;
       listaNotificacoes.replaceChildren();
       statusNotificacoes.textContent = avisos.length ? `${avisos.filter(item => !item.read).length} não lida(s)` : "Nenhuma notificação por enquanto.";
       for (const aviso of avisos) {
         const item = document.createElement("li");
         const texto = document.createElement("p"); texto.textContent = aviso.message;
         const data = document.createElement("time"); data.dateTime = aviso.date;
-        data.textContent = new Date(aviso.date).toLocaleString("pt-BR");
+        data.textContent = formatarDataLocal(aviso.date);
         item.append(texto, data);
         if (!aviso.read) {
           const botao = document.createElement("button"); botao.type = "button"; botao.textContent = "Marcar como lida";
           botao.addEventListener("click", async () => {
             botao.disabled = true;
             try {
-              const resposta = await fetch(`/notifications/${encodeURIComponent(aviso.key)}/read`, { method: "PATCH", credentials: "same-origin" });
-              if (!resposta.ok) throw new Error();
-              await carregarNotificacoes();
+              await marcarNotificacoesLidas(aviso.key);
+              popoverNotificacoes.focus();
             } catch { statusNotificacoes.textContent = "Não foi possível marcar o aviso como lido."; botao.disabled = false; }
           });
           item.append(botao);
         }
         listaNotificacoes.append(item);
       }
-    } catch { listaNotificacoes.replaceChildren(); statusNotificacoes.textContent = "Não foi possível carregar as notificações."; }
+    } catch {
+      if (controller.signal.aborted) return;
+      listaNotificacoes.replaceChildren();
+      statusNotificacoes.textContent = "Não foi possível carregar as notificações.";
+    }
   }
   botaoNotificacoes?.addEventListener("click", () => {
     if (!popoverNotificacoes) return;
@@ -164,58 +183,58 @@ document.addEventListener("DOMContentLoaded", () => {
     const aberto = event.newState === "open";
     botaoNotificacoes?.setAttribute("aria-expanded", String(aberto));
     if (aberto) { carregarNotificacoes(); popoverNotificacoes.tabIndex = -1; popoverNotificacoes.focus(); }
-    else if (popoverNotificacoes.contains(document.activeElement)) botaoNotificacoes?.focus();
+    else {
+      consultaNotificacoes?.abort();
+      if (popoverNotificacoes.contains(document.activeElement)) botaoNotificacoes?.focus();
+    }
+  });
+  document.addEventListener('sige:notifications-changed', () => {
+    if (popoverNotificacoes?.matches(':popover-open')) void carregarNotificacoes();
   });
 
   router.init();
 
-  // O token permanece no cookie HttpOnly; nunca o lemos do localStorage.
-  fetch("/auth/me", {
-    method: "GET",
-    credentials: "same-origin",
-    headers: { Accept: "application/json" },
-  })
-    .then(async (resposta) => {
-      if (!resposta.ok) return null;
-      return resposta.json();
-    })
-    .then((usuario) => {
-      if (!usuario || typeof usuario !== "object") return;
-
-      const nome = usuario.name || usuario.nome || usuario.email || "Usuário";
-      const cargo = String(usuario.role || "").toUpperCase();
-      const papeis = {
-        ADMIN: "Administrador",
-        ORGANIZADOR: "Organizador",
-        PROFESSOR: "Professor",
-        ALUNO: "Aluno",
-      };
-
-      for (const id of ["nome-usuario", "nome-usuario-modal"]) {
-        const elemento = document.getElementById(id);
-        if (elemento) elemento.textContent = nome;
+  function mostrarSessao(usuario) {
+    const cargo = normalizeRole(usuario?.role);
+    const menuCarregando = menuNavegacao?.hidden;
+    for (const grupo of menuNavegacao?.querySelectorAll('.grupo-menu') ?? []) {
+      const botoes = [...grupo.querySelectorAll('.botao-menu[data-module]')];
+      for (const botao of botoes) {
+        const modulo = botao.dataset.module;
+        botao.hidden = cargo ? !canAccessModule(cargo, modulo) : modulo !== 'events';
       }
+      grupo.hidden = botoes.every(botao => botao.hidden);
+    }
+    if (menuNavegacao) menuNavegacao.hidden = false;
+    if (menuCarregando && document.body.classList.contains('menu-lateral-aberto') && document.activeElement === alternadorBarraLateral) {
+      menuNavegacao?.querySelector('.botao-menu:not([hidden])')?.focus();
+    }
+    if (!usuario || typeof usuario !== "object") return;
 
-      for (const id of ["cargo-usuario", "cargo-usuario-modal"]) {
-        const elemento = document.getElementById(id);
-        if (elemento && cargo) elemento.textContent = papeis[cargo] || "Usuário";
-      }
-
-      try {
-        const usuarioAtualizado = {
-          name: nome,
-          email: usuario.email || "",
-          role: cargo,
-        };
-        localStorage.setItem("sige_user", JSON.stringify(usuarioAtualizado));
-        window.dispatchEvent(
-          new CustomEvent("sige:user-updated", {
-            detail: usuarioAtualizado,
-          }),
-        );
-      } catch {}
-    })
-    .catch((erro) => {
-      console.error("Não foi possível consultar a sessão atual.", erro);
-    });
+    const nome = usuario.name || usuario.nome || usuario.email || "Usuário";
+    for (const id of ["nome-usuario", "nome-usuario-modal"]) {
+      const elemento = document.getElementById(id);
+      if (elemento) elemento.textContent = nome;
+    }
+    for (const id of ["cargo-usuario", "cargo-usuario-modal"]) {
+      const elemento = document.getElementById(id);
+      if (elemento && cargo) elemento.textContent = getRoleLabel(cargo);
+    }
+    const usuarioAtualizado = {
+      id: usuario.id ?? usuario.sub,
+      name: nome,
+      email: usuario.email || "",
+      role: cargo,
+    };
+    try { localStorage.setItem("sige_user", JSON.stringify(usuarioAtualizado)); } catch {}
+    window.dispatchEvent(new CustomEvent("sige:user-updated", { detail: usuarioAtualizado }));
+  }
+  let sessaoConfirmada = false;
+  document.addEventListener('sige:session-confirmed', event => {
+    sessaoConfirmada = true;
+    mostrarSessao(event.detail);
+  });
+  void obterSessao().then(usuario => {
+    if (!sessaoConfirmada) mostrarSessao(usuario);
+  });
 });

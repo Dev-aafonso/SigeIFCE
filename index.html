@@ -98,7 +98,7 @@
 
             <aside class="barra-lateral" id="barra-lateral">
                 <div class="topo-barra-lateral">
-                    <nav class="menu-navegacao" aria-label="Menu Principal">
+                    <nav class="menu-navegacao" aria-label="Menu Principal" hidden>
                         <div class="grupo-menu">
                             <span class="titulo-grupo-menu">PRINCIPAL</span>
                             <button class="botao-menu ativo" data-module="dashboard" aria-current="page">
@@ -158,9 +158,9 @@
         </div>
     </div>
 
-    <dialog id="modal-perfil" class="modal-perfil" aria-label="Perfil do usuário">
+    <dialog id="modal-perfil" class="modal-perfil" aria-labelledby="modal-perfil-titulo">
         <header class="cabecalho-modal">
-            <h3>Perfil do Usuário</h3>
+            <h3 id="modal-perfil-titulo">Perfil do Usuário</h3>
             <button commandfor="modal-perfil" command="close" class="botao-fechar" aria-label="Fechar modal">&times;</button>
         </header>
         <div class="corpo-modal">

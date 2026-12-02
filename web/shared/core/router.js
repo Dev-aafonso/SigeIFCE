@@ -2,6 +2,8 @@ import {
   interpretarRota, caminhoDaRota, chaveDaRota,
   normalizarModulo, normalizarComponenteAuth,
 } from "./router-routing.mjs";
+import { canAccessModule } from "./access-control.mjs";
+import { obterSessao } from "./session.mjs";
 
 const INICIALIZADORES = Object.freeze({
   dashboard: "inicializarPainelPerfil",
@@ -14,6 +16,7 @@ const INICIALIZADORES = Object.freeze({
   config: "inicializarModuloConfig",
 });
 const TITULOS = Object.freeze({ auth: 'Acesso', dashboard: 'Painel', events: 'Eventos', registrations: 'Inscrições', participants: 'Participantes', certificates: 'Certificados', reports: 'Relatórios', users: 'Usuários', config: 'Configurações' });
+const MODULOS_RESTRITOS = new Set(['participants', 'reports', 'users', 'config']);
 
 class Router {
   constructor() {
@@ -83,6 +86,21 @@ class Router {
     }
 
     try {
+      if (MODULOS_RESTRITOS.has(modulo)) {
+        const sessao = await obterSessao();
+        if (!atual()) return;
+        const permitido = sessao ? canAccessModule(sessao.role, modulo) : modulo === 'config';
+        if (!permitido) {
+          this.areaConteudo.innerHTML = `
+            <section class="module-wrapper">
+              <h2 tabindex="-1">Área indisponível</h2>
+              <p>Seu perfil precisa de permissão para acessar esta área.</p>
+              <a href="/eventos">Voltar aos eventos</a>
+            </section>`;
+          this.areaConteudo.querySelector('h2').focus();
+          return;
+        }
+      }
       let html = this.cacheModulos.get(modulo);
       if (html === undefined) {
         this.areaConteudo.innerHTML = '<div class="estado-carregamento" role="status" aria-live="polite">Carregando página...</div>';

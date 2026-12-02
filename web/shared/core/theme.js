@@ -3,8 +3,10 @@ const KEY = "sige_theme";
 const VALUES = new Set(["light", "dark", "auto"]);
 const media = window.matchMedia?.("(prefers-color-scheme: dark)");
 let inicializado = false;
+let temporaria;
 
 export function obterPreferenciaTema() {
+  if (temporaria) return temporaria;
   try {
     const value = localStorage.getItem(KEY);
     return VALUES.has(value) ? value : "auto";
@@ -28,8 +30,16 @@ function publicarTema() {
 
 export function definirPreferenciaTema(preference) {
   if (!VALUES.has(preference)) throw new TypeError("Preferência de tema inválida");
-  try { localStorage.setItem(KEY, preference); } catch {}
+  let salva = true;
+  try {
+    localStorage.setItem(KEY, preference);
+    temporaria = undefined;
+  } catch {
+    temporaria = preference;
+    salva = false;
+  }
   publicarTema();
+  return salva;
 }
 
 export function inicializarTema() {
@@ -42,6 +52,9 @@ export function inicializarTema() {
   if (media?.addEventListener) media.addEventListener("change", onChange);
   else media?.addListener?.(onChange);
   window.addEventListener("storage", (event) => {
-    if (event.key === KEY) publicarTema();
+    if (event.key === KEY) {
+      temporaria = undefined;
+      publicarTema();
+    }
   });
 }

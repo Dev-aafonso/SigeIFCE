@@ -116,6 +116,7 @@
 .grupo-menu {
   margin-bottom: var(--espacamento-md);
 }
+.menu-navegacao[hidden],
 .botao-menu[hidden],
 .grupo-menu[hidden] {
   display: none !important;

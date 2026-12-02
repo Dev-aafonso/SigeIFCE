@@ -151,6 +151,7 @@ function backButton() {
 async function openProfileForm(dialog) {
   let user = getUser();
   try { user = { ...user, ...await requestApi(API_ROUTES.profile, {}) }; } catch (error) { window.sigeNotify?.("Não foi possível carregar seus dados. Tente novamente.", "erro"); return; }
+  if (!dialog.open) return;
   renderAccountView(
     dialog,
     "Meus Dados",
@@ -309,6 +310,7 @@ function saveProfile(event) {
       };
       localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(user));
       updateProfileDisplay(user);
+      document.dispatchEvent(new CustomEvent('sige:profile-updated', { detail: result }));
       return "Dados atualizados com sucesso.";
     },
     messageId: "mensagem-dados-conta",
@@ -342,6 +344,28 @@ function changePassword(event) {
   });
 }
 
+export function abrirEdicaoConta(acao) {
+  const dialog = document.getElementById('modal-perfil');
+  if (!dialog || dialog.open) return;
+  dialog.showModal();
+  if (acao === 'profile') void openProfileForm(dialog);
+  if (acao === 'password') openPasswordForm(dialog);
+}
+
+export async function encerrarSessoes() {
+  const result = await requestApi(
+    API_ROUTES.logout,
+    { method: 'POST', credentials: 'include' },
+    { requireJson: true },
+  );
+  if (typeof result?.message !== 'string') throw new Error('O servidor não confirmou a saída.');
+  try {
+    localStorage.removeItem(STORAGE_KEYS.token);
+    localStorage.removeItem(STORAGE_KEYS.user);
+  } catch {}
+  window.location.replace('/entrar');
+}
+
 function initializeAccount() {
   const dialog = document.getElementById("modal-perfil");
   if (!dialog) return;
@@ -360,24 +384,7 @@ function initializeAccount() {
     if (button.id === "botao-sair" || button.id === "botao-sair-conta") {
       button.disabled = true;
       button.setAttribute("aria-busy", "true");
-      requestApi(
-        API_ROUTES.logout,
-        { method: "POST", credentials: "include" },
-        { requireJson: true },
-      )
-        .then((result) => {
-          if (typeof result?.message !== "string") {
-            throw new Error("Logout was not confirmed by the server.");
-          }
-          try {
-            localStorage.removeItem(STORAGE_KEYS.token);
-            localStorage.removeItem(STORAGE_KEYS.user);
-          } catch (error) {
-            console.error("Não foi possível limpar os dados locais da sessão.", error);
-          }
-          if (dialog.open) dialog.close();
-          window.location.replace("/entrar");
-        })
+      encerrarSessoes()
         .catch(() => {
           button.disabled = false;
           button.removeAttribute("aria-busy");
