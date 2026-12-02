@@ -10,6 +10,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'path';
 
 import { AppModule } from './app.module';
+import { publicAppUrl } from './common/public-app-url';
 
 function normalizeOrigin(value: string | undefined): string | undefined {
   if (!value) return undefined;
@@ -29,6 +30,7 @@ async function bootstrap() {
         baseUri: ["'self'"],
         objectSrc: ["'none'"],
         frameAncestors: ["'self'"],
+        frameSrc: ["'self'", 'https://vlibras.gov.br', 'https://www.vlibras.gov.br'],
         formAction: ["'self'"],
         scriptSrc: ["'self'", "'wasm-unsafe-eval'", 'https://cdn.jsdelivr.net', 'https://unpkg.com', 'https://vlibras.gov.br', 'https://www.vlibras.gov.br'],
         scriptSrcAttr: ["'none'"],
@@ -51,7 +53,7 @@ async function bootstrap() {
     const origin = normalizeOrigin(raw.trim());
     if (origin) allowedOrigins.add(origin);
   }
-  const appOrigin = normalizeOrigin(process.env.APP_URL);
+  const appOrigin = normalizeOrigin(publicAppUrl());
   if (appOrigin) allowedOrigins.add(appOrigin);
   if (process.env.NODE_ENV !== 'production') {
     allowedOrigins.add(`http://localhost:${port}`);

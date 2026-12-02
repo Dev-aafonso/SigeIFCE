@@ -16,6 +16,8 @@ test.describe('Sprint 10 - verificacoes E2E de base', () => {
     const scriptDirective = policy.split(';').map((part) => part.trim()).find((part) => /^script-src\s/.test(part));
     expect(scriptDirective).toBeTruthy();
     expect(scriptDirective).not.toContain("'unsafe-inline'");
+    const frames = policy.split(';').map((part) => part.trim()).find((part) => /^frame-src\s/.test(part));
+    expect(frames?.split(/\s+/)).toEqual(['frame-src', "'self'", 'https://vlibras.gov.br', 'https://www.vlibras.gov.br']);
     expect(pageErrors, 'A pagina gerou excecoes JavaScript nao tratadas').toEqual([]);
   });
 

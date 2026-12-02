@@ -25,7 +25,7 @@ O script aceita `SIGE_CHROMIUM_EXECUTABLE` para usar uma instalação local de C
 
 O link **Esqueceu sua senha? Clique aqui.** fica entre o campo de senha e o botão **Login**. A página `/recuperar-senha` pede o e-mail ou aceita o link enviado para definir uma nova senha. O token é armazenado como hash, expira em 30 minutos e é consumido na mesma transação que troca a senha e invalida as sessões antigas.
 
-No Render, configure `APP_URL` com a origem pública em HTTPS, `RESEND_API_KEY` e `PASSWORD_RESET_FROM` com um remetente de domínio verificado. A nova migração adiciona a tabela de tokens e o campo opcional de miniatura. Valide a implantação, a entrega em uma caixa de homologação e o preenchimento de capas existentes antes de publicar. Mantenha desativado o rastreamento de cliques no remetente de recuperação.
+No Render, configure `APP_URL` com a origem pública em HTTPS, `RESEND_API_KEY` e `PASSWORD_RESET_FROM` com um remetente de domínio verificado. Se `APP_URL` estiver ausente, o SIGE usa a URL pública fornecida pelo Render. Se a solicitação responder HTTP 503, os logs do serviço indicam os nomes das configurações que precisam ser conferidas. Após aplicar as variáveis, valide o envio para uma conta de homologação. Mantenha desativado o rastreamento de cliques no remetente de recuperação.
 
 Em paisagem com tela curta e ponteiro de toque, os três traços abrem e recolhem o menu. Os três campos de **Perfil → Alterar Senha** permitem alternar entre mostrar e ocultar a senha. O botão verde do VLibras carrega o widget oficial sob demanda e aplica o estilo institucional aos controles documentados.
 
