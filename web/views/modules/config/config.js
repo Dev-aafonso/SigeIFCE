@@ -1,179 +1,249 @@
-import { definirPreferenciaTema, obterPreferenciaTema, obterTemaEfetivo, inicializarTema } from "../../../shared/core/theme.js";
+import { abrirEdicaoConta, encerrarSessoes } from '../../../shared/account/account.js';
+import { normalizeRole } from '../../../shared/core/access-control.mjs';
+import { withButtonBusy } from '../../../shared/core/button-busy.mjs';
+import { obterSessao } from '../../../shared/core/session.mjs';
+import { definirPreferenciaTema, obterPreferenciaTema } from '../../../shared/core/theme.js';
+import {
+  GENERAL_DEFAULTS, APPEARANCE_DEFAULTS, lerPreferencias, salvarPreferencias, formatarDataLocal, aplicarAparencia,
+} from '../../../shared/core/preferences.mjs';
+import { prepararAuditoria } from './config-audit.mjs';
+import { prepararNotificacoes } from './config-notifications.mjs';
 
-// Inicializador idempotente: o roteador recria a tela em cada navegação.
-window.inicializarModuloConfig = () => {
-  const root = document.querySelector("#area-conteudo .sige-config");
-  if (!root || root.dataset.initialized === "true") return;
-  root.dataset.initialized = "true";
-  inicializarTema();
-  const inputs = Array.from(root.querySelectorAll('input[name="sige-config-theme"]'));
-  const feedback = root.querySelector("#sige-config-feedback");
-  const atualizar = () => {
-    const preference = obterPreferenciaTema();
-    for (const input of inputs) input.checked = input.value === preference;
+function prepararGeral(root) {
+  const form = root.querySelector('#config-preferencias-gerais');
+  const { fuso, formato } = form.elements;
+  const status = form.querySelector('[role="status"]');
+  const example = form.querySelector('output');
+  const selected = () => ({ fuso: fuso.value, formato: formato.value });
+  const preview = () => {
+    example.value = formatarDataLocal(new Date(), { preferences: selected() });
   };
-  atualizar();
-  for (const input of inputs) {
-    input.addEventListener("change", () => {
-      if (!input.checked) return;
-      definirPreferenciaTema(input.value);
-      if (feedback) feedback.textContent = `Tema ${input.value === "auto" ? "automático" : input.value === "dark" ? "escuro" : "claro"} aplicado. Tema ativo: ${obterTemaEfetivo() === "dark" ? "escuro" : "claro"}.`;
-    });
-  }
-  root.querySelectorAll('[data-settings-form]').forEach(form => {
-    const key = `sige-config-${form.dataset.settingsForm}`;
-    try {
-      const saved = JSON.parse(localStorage.getItem(key) || '{}');
-      for (const input of form.elements) if (input.name && Object.hasOwn(saved, input.name)) {
-        if (input.type === 'checkbox') input.checked = saved[input.name]; else input.value = saved[input.name];
-      }
-    } catch (_) { /* Preferências indisponíveis: manter os valores padrão. */ }
-    form.addEventListener('submit', event => {
-      event.preventDefault();
-      const data = {};
-      for (const input of form.elements) if (input.name) data[input.name] = input.type === 'checkbox' ? input.checked : input.value;
-      try { localStorage.setItem(key, JSON.stringify(data)); form.querySelector('[role="status"]').textContent = 'Preferências salvas neste navegador.'; }
-      catch (_) { form.querySelector('[role="status"]').textContent = 'Não foi possível salvar as preferências.'; }
-    });
+  const restore = prefs => {
+    fuso.value = prefs.fuso;
+    formato.value = prefs.formato;
+    if (fuso.selectedIndex < 0) fuso.value = GENERAL_DEFAULTS.fuso;
+    if (formato.selectedIndex < 0) formato.value = GENERAL_DEFAULTS.formato;
+    preview();
+  };
+  const save = text => {
+    const saved = salvarPreferencias('geral', selected());
+    status.textContent = saved ? text : 'Alteração aplicada até você sair desta página.';
+  };
+  restore(lerPreferencias('geral', GENERAL_DEFAULTS));
+  form.addEventListener('change', () => {
+    preview();
+    status.textContent = 'Salve para aplicar sua escolha.';
   });
-  const tabs = Array.from(root.querySelectorAll('.sige-config__nav-item[role="tab"]'));
-  const auditTab = root.querySelector('#aba-config-auditoria');
-  const auditPanel = root.querySelector('#config-auditoria');
-  const auditForm = root.querySelector('#filtro-config-auditoria');
-  const auditStatus = root.querySelector('#config-auditoria-status');
-  const auditRows = root.querySelector('#config-auditoria-registros');
-  const previous = root.querySelector('#config-auditoria-anterior');
-  const next = root.querySelector('#config-auditoria-proxima');
-  const auditPage = root.querySelector('#config-auditoria-pagina');
-  let currentPage = 1;
-  let pageCount = 1;
-  let auditRequest;
-  let auditAuthorized = false;
-  let auditLoaded = false;
-  const auditDate = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'medium', timeZone: 'America/Fortaleza' });
-  const roles = { ADMIN: 'Administrador', ORGANIZADOR: 'Organizador', PROFESSOR: 'Professor' };
-  const operationNames = {
-    'POST /events': 'Criar evento', 'PATCH /events/:id': 'Editar evento', 'POST /events/:id/cover': 'Alterar capa de evento',
-    'POST /events/:id/publish': 'Publicar evento', 'POST /events/:id/cancel': 'Cancelar evento', 'POST /events/:id/close': 'Encerrar evento',
-    'DELETE /events/:id': 'Excluir evento', 'POST /events/:eventId/actions': 'Criar ação', 'PATCH /actions/:id': 'Editar ação',
-    'POST /actions/:id/cancel': 'Cancelar ação', 'POST /actions/:id/close': 'Encerrar ação', 'PATCH /users/:id/role': 'Alterar perfil de usuário',
-    'PATCH /users/:id/status': 'Alterar situação de usuário', 'DELETE /users/:id': 'Excluir usuário', 'POST /presences': 'Registrar presença',
-    'POST /certificates/registrations/:registrationId/issue': 'Emitir certificado por inscrição', 'POST /certificates/events/:eventId/issue': 'Emitir certificado por evento',
-    'POST /reports/scans': 'Salvar digitalização',
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    save('Preferências salvas neste navegador.');
+  });
+  root.querySelector('#config-restaurar-geral').addEventListener('click', () => {
+    restore(GENERAL_DEFAULTS);
+    save('Padrões restaurados.');
+  });
+}
+
+function prepararAparencia(root, signal) {
+  const themes = [...root.querySelectorAll('input[name="sige-config-theme"]')];
+  const size = root.querySelector('#config-tamanho-texto');
+  const motion = root.querySelector('#config-reduzir-movimento');
+  const status = root.querySelector('#sige-config-feedback');
+  const setTheme = () => {
+    for (const input of themes) input.checked = input.value === obterPreferenciaTema();
   };
-  const loadAudit = async (page = 1) => {
-    if (!auditAuthorized || !auditPanel || !auditForm || !auditRows || !root.isConnected) return;
-    auditRequest?.abort();
-    const controller = new AbortController();
-    auditRequest = controller;
-    const params = new URLSearchParams({ page: String(page), limit: '25' });
-    for (const [key, raw] of new FormData(auditForm)) {
-      if (typeof raw === 'string' && raw.trim()) params.set(key, raw.trim());
-    }
-    previous.disabled = next.disabled = true;
-    auditStatus.textContent = 'Carregando registros…';
-    auditRows.replaceChildren();
-    auditPanel.setAttribute('aria-busy', 'true');
+  const setFields = prefs => {
+    size.value = prefs.tamanho === 'ampliado' ? 'ampliado' : 'padrao';
+    motion.checked = prefs.reduzirMovimento === true;
+  };
+  const save = () => {
+    const prefs = { tamanho: size.value, reduzirMovimento: motion.checked };
+    aplicarAparencia(prefs);
+    return salvarPreferencias('aparencia', prefs);
+  };
+  const feedback = (saved, success = 'Aparência salva neste navegador.') => {
+    status.textContent = saved ? success : 'Aparência aplicada até você sair desta página.';
+  };
+  setTheme();
+  setFields(lerPreferencias('aparencia', APPEARANCE_DEFAULTS));
+  for (const input of themes) {
+    input.addEventListener('change', () => { if (input.checked) feedback(definirPreferenciaTema(input.value)); });
+  }
+  size.addEventListener('change', () => feedback(save()));
+  motion.addEventListener('change', () => feedback(save()));
+  root.querySelector('#config-restaurar-aparencia').addEventListener('click', () => {
+    const themeSaved = definirPreferenciaTema('auto');
+    setFields(APPEARANCE_DEFAULTS);
+    feedback(save() && themeSaved, 'Aparência padrão restaurada.');
+  });
+  document.addEventListener('sige:theme-changed', setTheme, { signal });
+}
+
+function prepararConta(root, signal) {
+  const reference = root.querySelector('#config-referencia-instituicao');
+  const referenceStatus = reference.querySelector('[role="status"]');
+  const storedReference = lerPreferencias('instituicao');
+  const { nome, campus } = reference.elements;
+  if (typeof storedReference.nome === 'string') nome.value = storedReference.nome;
+  if (typeof storedReference.campus === 'string') campus.value = storedReference.campus;
+  reference.addEventListener('submit', event => {
+    event.preventDefault();
+    const saved = salvarPreferencias('instituicao', { nome: nome.value.trim(), campus: campus.value.trim() });
+    referenceStatus.textContent = saved ? 'Referência salva neste navegador.' : 'Não foi possível salvar neste navegador.';
+  });
+  const editProfile = root.querySelector('[data-config-account="profile"]');
+  const profileStatus = root.querySelector('#config-perfil-status');
+  const fields = {
+    campus: root.querySelector('#config-campus'),
+    course: root.querySelector('#config-curso'),
+    enrollmentNumber: root.querySelector('#config-matricula'),
+  };
+  const logout = root.querySelector('#config-encerrar-sessoes');
+  const dialog = root.querySelector('#config-dialogo-sessoes');
+  const cancel = dialog.querySelector('[data-config-cancel-logout]');
+  const confirm = dialog.querySelector('[data-config-confirm-logout]');
+  const logoutStatus = dialog.querySelector('#config-seguranca-feedback');
+  let carregado = false;
+  let carregando = false;
+
+  function mostrarPerfil(profile) {
+    for (const [key, field] of Object.entries(fields)) field.textContent = profile[key] || 'Não informado';
+    profileStatus.textContent = '';
+    carregado = true;
+  }
+  document.addEventListener('sige:profile-updated', event => mostrarPerfil(event.detail), { signal });
+  for (const button of root.querySelectorAll('[data-config-account]')) {
+    button.addEventListener('click', () => abrirEdicaoConta(button.dataset.configAccount));
+  }
+  logout.addEventListener('click', () => {
+    logoutStatus.textContent = '';
+    dialog.showModal();
+  });
+  cancel.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('cancel', event => {
+    if (confirm.getAttribute('aria-busy') === 'true') event.preventDefault();
+  });
+  confirm.addEventListener('click', () => withButtonBusy(confirm, async () => {
+    cancel.disabled = true;
+    logoutStatus.textContent = 'Encerrando sessões…';
     try {
-      const response = await fetch(`/audit-logs?${params}`, { credentials: 'same-origin', cache: 'no-store', signal: controller.signal });
-      if (!root.isConnected || controller.signal.aborted) return;
-      if (response.status === 401 || response.status === 403) {
-        auditAuthorized = false;
-        auditTab.hidden = true;
-        if (auditTab.getAttribute('aria-selected') === 'true') selectTab(tabs[0], true);
-        return;
-      }
-      if (!response.ok) throw new Error();
-      const result = await response.json();
-      if (!root.isConnected || controller.signal.aborted || !Array.isArray(result.data)) return;
-      for (const item of result.data) {
-        const row = document.createElement('tr');
-        const date = new Date(item.createdAt);
-        const operation = `${item.method} ${item.route}`;
-        const values = [
-          Number.isNaN(date.getTime()) ? '—' : auditDate.format(date),
-          `${roles[item.actorRole] || item.actorRole || '—'} · ${item.actorId || '—'}`,
-          operationNames[operation] || operation,
-          item.targetId || '—',
-          `${item.outcome === 'success' ? 'Sucesso' : 'Falha'} (HTTP ${item.statusCode})`,
-          `${item.durationMs} ms`,
-        ];
-        for (const value of values) {
-          const cell = document.createElement('td');
-          cell.textContent = String(value);
-          row.append(cell);
-        }
-        auditRows.append(row);
-      }
-      currentPage = result.page;
-      pageCount = result.pages;
-      auditPage.textContent = `Página ${currentPage} de ${pageCount}`;
-      auditStatus.textContent = result.total === 0 ? 'Nenhum registro corresponde aos filtros.' : `${result.total} registro(s) encontrado(s).`;
-      auditLoaded = true;
-      previous.disabled = currentPage <= 1;
-      next.disabled = currentPage >= pageCount || currentPage >= 10000;
-    } catch (_) {
-      if (!controller.signal.aborted && root.isConnected) auditStatus.textContent = 'Não foi possível consultar a auditoria. Tente novamente.';
-    } finally {
-      if (auditRequest === controller && root.isConnected) auditPanel.removeAttribute('aria-busy');
+      await encerrarSessoes();
+    } catch {
+      logoutStatus.textContent = 'Não foi possível encerrar suas sessões. Tente novamente.';
+      cancel.disabled = false;
     }
+  }));
+
+  return {
+    async load(user) {
+      if (!user || carregado || carregando) return;
+      carregando = true;
+      profileStatus.textContent = 'Carregando dados do perfil…';
+      try {
+        const response = await fetch('/users/me', { credentials: 'same-origin', cache: 'no-store', signal });
+        if (!response.ok) throw new Error();
+        const profile = await response.json();
+        if (!signal.aborted && !carregado) mostrarPerfil(profile);
+      } catch {
+        if (!signal.aborted) profileStatus.textContent = 'Não foi possível carregar seu perfil. Abra a edição ou volte a esta seção para tentar novamente.';
+      } finally {
+        carregando = false;
+      }
+    },
+    showSession(user) {
+      editProfile.hidden = !user;
+      for (const section of root.querySelectorAll('[data-config-session]')) section.hidden = !user;
+      for (const status of root.querySelectorAll('[data-config-login]')) {
+        status.hidden = Boolean(user);
+        if (!user) {
+          const link = document.createElement('a');
+          link.href = '/entrar';
+          link.textContent = 'Entre na sua conta';
+          status.replaceChildren(link, ' para acessar este recurso.');
+        }
+      }
+      if (!user) profileStatus.textContent = 'Entre na sua conta para consultar seu vínculo.';
+    },
   };
-  const selectTab = (selected, moveFocus = false) => {
-    if (selected.hidden) return;
+}
+
+window.inicializarModuloConfig = () => {
+  const root = document.querySelector('#area-conteudo .sige-config');
+  if (!root || root.dataset.initialized) return;
+  root.dataset.initialized = 'true';
+  const lifecycle = new AbortController();
+  const { signal } = lifecycle;
+  const tabList = root.querySelector('[role="tablist"]');
+  const tabs = [...tabList.querySelectorAll('[role="tab"]')];
+  const auditTab = root.querySelector('#aba-config-auditoria');
+  let session;
+
+  prepararGeral(root);
+  prepararAparencia(root, signal);
+  const account = prepararConta(root, signal);
+  const notifications = prepararNotificacoes(root, signal);
+  const audit = prepararAuditoria(root, signal, () => {
+    auditTab.hidden = true;
+    if (auditTab.getAttribute('aria-selected') === 'true') selectTab(tabs[0], true);
+  });
+
+  function loadActive(tab) {
+    if (!session) return;
+    if (tab === auditTab && normalizeRole(session.role) === 'ADMIN') audit.open();
+    if (tab.id === 'aba-config-notificacoes') notifications.open();
+    else notifications.close();
+    if (tab.id === 'aba-config-instituicao') void account.load(session);
+  }
+
+  function selectTab(selected, moveFocus = false) {
     for (const tab of tabs) {
       const active = tab === selected;
       tab.setAttribute('aria-selected', String(active));
       tab.tabIndex = active ? 0 : -1;
-      const panel = root.querySelector(`#${tab.getAttribute('aria-controls')}`);
-      if (panel) panel.hidden = !active;
+      root.querySelector(`#${tab.getAttribute('aria-controls')}`).hidden = !active;
     }
     if (moveFocus) selected.focus();
-    if (selected === auditTab && !auditLoaded) void loadAudit();
-  };
-  for (const tab of tabs) {
-    tab.addEventListener('click', () => selectTab(tab));
-    tab.addEventListener('keydown', event => {
-      const visibleTabs = tabs.filter(candidate => !candidate.hidden);
-      const index = visibleTabs.indexOf(tab);
-      let next;
-      if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = (index + 1) % visibleTabs.length;
-      else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') next = (index - 1 + visibleTabs.length) % visibleTabs.length;
-      else if (event.key === 'Home') next = 0;
-      else if (event.key === 'End') next = visibleTabs.length - 1;
-      else return;
-      event.preventDefault();
-      selectTab(visibleTabs[next], true);
-    });
+    loadActive(selected);
   }
-  if (tabs.length) selectTab(tabs[0]);
-  auditForm?.addEventListener('submit', event => { event.preventDefault(); void loadAudit(1); });
-  previous?.addEventListener('click', () => { if (currentPage > 1) void loadAudit(currentPage - 1); });
-  next?.addEventListener('click', () => { if (currentPage < pageCount) void loadAudit(currentPage + 1); });
-  // Hide the tab until the current cookie-authenticated server session says the
-  // user is admin. The API also enforces authorization on every request.
-  const roleRequest = new AbortController();
-  if (auditTab) fetch('/auth/me', { credentials: 'same-origin', cache: 'no-store', signal: roleRequest.signal })
-    .then(response => response.ok ? response.json() : null)
-    .then(user => {
-      if (!root.isConnected || roleRequest.signal.aborted) return;
-      auditAuthorized = user?.role === 'ADMIN';
-      auditTab.hidden = !auditAuthorized;
-    }).catch(() => {});
-  root.querySelector('#config-encerrar-sessoes')?.addEventListener('click', async () => {
-    const feedback = root.querySelector('#config-seguranca-feedback');
-    try { const response = await fetch('/auth/logout', {method:'POST',credentials:'same-origin'}); if (!response.ok) throw new Error(); window.location.reload(); }
-    catch (_) { feedback.textContent = 'Não foi possível encerrar as sessões. Tente novamente.'; }
+
+  tabList.addEventListener('click', event => {
+    const tab = event.target.closest('[role="tab"]');
+    if (tab && !tab.hidden) selectTab(tab);
   });
-  const onThemeChange = () => atualizar();
-  document.addEventListener("sige:theme-changed", onThemeChange);
-  // Evitar listeners órfãos quando o módulo deixa de estar na página.
+  const compact = matchMedia('(max-width: 820px)');
+  function announceOrientation() {
+    tabList.setAttribute('aria-orientation', compact.matches ? 'horizontal' : 'vertical');
+  }
+  announceOrientation();
+  compact.addEventListener('change', announceOrientation, { signal });
+  tabList.addEventListener('keydown', event => {
+    const tab = event.target.closest('[role="tab"]');
+    if (!tab) return;
+    const visible = tabs.filter(candidate => !candidate.hidden);
+    const index = visible.indexOf(tab);
+    const later = compact.matches ? 'ArrowRight' : 'ArrowDown';
+    const earlier = compact.matches ? 'ArrowLeft' : 'ArrowUp';
+    let next;
+    if (event.key === 'Home') next = visible[0];
+    else if (event.key === 'End') next = visible.at(-1);
+    else if (event.key === later) next = visible[(index + 1) % visible.length];
+    else if (event.key === earlier) next = visible[(index - 1 + visible.length) % visible.length];
+    else return;
+    event.preventDefault();
+    selectTab(next, true);
+  });
+
+  void obterSessao().then(user => {
+    if (signal.aborted) return;
+    session = user;
+    auditTab.hidden = normalizeRole(user?.role) !== 'ADMIN';
+    account.showSession(user);
+    loadActive(tabList.querySelector('[aria-selected="true"]'));
+  });
   const observer = new MutationObserver(() => {
-    if (!root.isConnected) {
-      roleRequest.abort();
-      auditRequest?.abort();
-      document.removeEventListener("sige:theme-changed", onThemeChange);
-      observer.disconnect();
-    }
+    if (root.isConnected) return;
+    lifecycle.abort();
+    observer.disconnect();
   });
-  observer.observe(document.getElementById("area-conteudo"), { childList: true });
+  observer.observe(document.getElementById('area-conteudo'), { childList: true });
 };

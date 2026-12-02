@@ -84,7 +84,7 @@ test.describe('Navegação real da SPA', () => {
     await toggle.focus();
     await page.keyboard.press('Enter');
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(menu.locator('.botao-menu').first()).toBeFocused();
+    await expect(menu.locator('.botao-menu:not([hidden])').first()).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(toggle).toBeFocused();
     await expect(menu).toHaveAttribute('inert', '');

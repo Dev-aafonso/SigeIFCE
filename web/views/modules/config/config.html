@@ -1,14 +1,11 @@
 <section class="module-wrapper fade-in sige-config" aria-labelledby="config-titulo">
   <header class="sige-config__header">
-    <div>
-      <p class="sige-config__eyebrow">PREFERÊNCIAS</p>
-      <h2 id="config-titulo">Configurações</h2>
-      <p>Gerencie suas preferências e informações da plataforma.</p>
-    </div>
+    <h2 id="config-titulo">Configurações</h2>
+    <p>Gerencie sua conta, suas notificações e a exibição do SIGE IFCE.</p>
   </header>
   <div class="sige-config__layout">
     <div class="sige-config__nav" role="tablist" aria-label="Seções de configurações">
-      <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-geral" aria-controls="config-geral" aria-selected="true" tabindex="0">Geral</button>
+      <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-geral" aria-controls="config-geral" aria-selected="true">Geral</button>
       <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-instituicao" aria-controls="config-instituicao" aria-selected="false" tabindex="-1">Instituição</button>
       <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-seguranca" aria-controls="config-seguranca" aria-selected="false" tabindex="-1">Segurança</button>
       <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-notificacoes" aria-controls="config-notificacoes" aria-selected="false" tabindex="-1">Notificações</button>
@@ -18,64 +15,227 @@
     </div>
     <div class="sige-config__content">
       <section id="config-geral" class="sige-config__card" role="tabpanel" aria-labelledby="aba-config-geral" tabindex="0">
-        <div class="sige-config__section-head"><h3>Geral</h3><p>Preferências gerais deste navegador.</p></div>
-        <form class="sige-config__form" data-settings-form="geral"><label>Idioma<select name="idioma"><option value="pt-BR">Português (Brasil)</option></select></label><label>Fuso horário<select name="fuso"><option value="America/Fortaleza">Fortaleza (UTC−03:00)</option><option value="America/Sao_Paulo">São Paulo (UTC−03:00)</option><option value="America/Manaus">Manaus (UTC−04:00)</option></select></label><button type="submit">Salvar preferências</button><p role="status"></p></form>
+        <div class="sige-config__section-head">
+          <h3>Geral</h3>
+          <p>Escolha como as datas e horas aparecem nas notificações e na auditoria. As preferências ficam neste navegador.</p>
+        </div>
+        <form class="sige-config__form" id="config-preferencias-gerais">
+          <div class="sige-config__fields">
+            <label>Fuso horário
+              <select name="fuso">
+                <option value="America/Fortaleza">Fortaleza (UTC−03:00)</option>
+                <option value="America/Sao_Paulo">São Paulo (UTC−03:00)</option>
+                <option value="America/Manaus">Manaus (UTC−04:00)</option>
+                <option value="device">Usar o fuso do dispositivo</option>
+              </select>
+            </label>
+            <label>Formato da data
+              <select name="formato">
+                <option value="short">Abreviado</option>
+                <option value="long">Por extenso</option>
+              </select>
+            </label>
+          </div>
+          <p class="sige-config__example"><strong>Prévia</strong> <output id="config-previa-data"></output></p>
+          <div class="sige-config__actions">
+            <button type="submit" class="sige-config__action sige-config__action--primary">Salvar preferências</button>
+            <button type="button" class="sige-config__action" id="config-restaurar-geral">Restaurar padrões</button>
+          </div>
+          <p class="sige-config__feedback" role="status"></p>
+        </form>
       </section>
+
       <section id="config-instituicao" class="sige-config__card" role="tabpanel" aria-labelledby="aba-config-instituicao" tabindex="0" hidden>
-        <div class="sige-config__section-head"><h3>Instituição</h3><p>Informações institucionais salvas neste navegador.</p></div>
-        <form class="sige-config__form" data-settings-form="instituicao"><label>Instituição<input name="nome" value="Instituto Federal do Ceará" maxlength="150"></label><label>Campus<input name="campus" placeholder="Informe seu campus" maxlength="100"></label><button type="submit">Salvar preferências</button><p role="status"></p></form>
+        <div class="sige-config__section-head">
+          <h3>Instituição</h3>
+          <p>Consulte o vínculo registrado no seu perfil.</p>
+        </div>
+        <dl class="sige-config__details">
+          <div><dt>Instituição</dt><dd>Instituto Federal do Ceará</dd></div>
+          <div><dt>Campus</dt><dd id="config-campus">—</dd></div>
+          <div><dt>Curso</dt><dd id="config-curso">—</dd></div>
+          <div><dt>Matrícula no SUAP</dt><dd id="config-matricula">—</dd></div>
+        </dl>
+        <p id="config-perfil-status" class="sige-config__feedback" role="status"></p>
+        <div class="sige-config__actions">
+          <button type="button" class="sige-config__action sige-config__action--primary" data-config-account="profile" hidden>Editar dados do perfil</button>
+          <a class="sige-config__action" href="https://ifce.edu.br/">Portal do IFCE</a>
+        </div>
+        <details class="sige-config__help sige-config__local-institution">
+          <summary>Referências deste navegador</summary>
+          <form class="sige-config__form" id="config-referencia-instituicao">
+            <div class="sige-config__fields">
+              <label>Nome de referência<input name="nome" value="Instituto Federal do Ceará" maxlength="150"></label>
+              <label>Campus de referência<input name="campus" maxlength="100"></label>
+            </div>
+            <button type="submit" class="sige-config__action">Salvar referência local</button>
+            <p class="sige-config__feedback" role="status"></p>
+          </form>
+        </details>
       </section>
+
       <section id="config-seguranca" class="sige-config__card" role="tabpanel" aria-labelledby="aba-config-seguranca" tabindex="0" hidden>
-        <div class="sige-config__section-head"><h3>Segurança</h3><p>Gerencie a segurança da sua sessão.</p></div>
-        <p>Você pode encerrar sua sessão em todos os dispositivos.</p><button type="button" id="config-encerrar-sessoes">Encerrar sessões</button><p id="config-seguranca-feedback" role="status"></p>
+        <div class="sige-config__section-head">
+          <h3>Segurança</h3>
+          <p>Cuide da sua senha e do acesso à sua conta.</p>
+        </div>
+        <p data-config-login role="status">Verificando sua sessão…</p>
+        <div class="sige-config__stack" data-config-session hidden>
+          <div class="sige-config__setting">
+            <div><h4>Senha</h4><p>Use sua senha atual para escolher uma nova.</p></div>
+            <button type="button" class="sige-config__action" data-config-account="password">Alterar senha</button>
+          </div>
+          <div class="sige-config__setting">
+            <div><h4>Sessões ativas</h4><p>Encerre o acesso em todos os dispositivos, inclusive neste.</p></div>
+            <button type="button" class="sige-config__action sige-config__action--danger" id="config-encerrar-sessoes">Encerrar todas as sessões</button>
+          </div>
+        </div>
+        <dialog id="config-dialogo-sessoes" class="sige-config__dialog" aria-labelledby="config-dialogo-titulo" aria-describedby="config-dialogo-descricao">
+          <h4 id="config-dialogo-titulo">Encerrar todas as sessões?</h4>
+          <p id="config-dialogo-descricao">Você terá que entrar novamente para acessar o SIGE IFCE.</p>
+          <div class="sige-config__actions">
+            <button type="button" class="sige-config__action" data-config-cancel-logout autofocus>Cancelar</button>
+            <button type="button" class="sige-config__action sige-config__action--danger" data-config-confirm-logout>Encerrar sessões</button>
+          </div>
+          <p id="config-seguranca-feedback" class="sige-config__feedback" role="status"></p>
+        </dialog>
       </section>
+
       <section id="config-notificacoes" class="sige-config__card" role="tabpanel" aria-labelledby="aba-config-notificacoes" tabindex="0" hidden>
-        <div class="sige-config__section-head"><h3>Notificações</h3><p>Acompanhe suas inscrições, cancelamentos e certificados no sino no topo da página.</p></div>
-        <p>Os avisos são vinculados à sua conta e o estado de leitura é mantido entre acessos. Não há envio por e-mail.</p>
+        <div class="sige-config__section-head">
+          <h3>Notificações</h3>
+          <p>Acompanhe os avisos de inscrições, cancelamentos e certificados da sua conta.</p>
+        </div>
+        <p data-config-login role="status">Verificando sua sessão…</p>
+        <div class="sige-config__stack" data-config-session hidden>
+          <div class="sige-config__form">
+            <div class="sige-config__fields">
+              <label>Leitura
+                <select id="config-notificacoes-leitura">
+                  <option value="all">Todos os avisos</option>
+                  <option value="unread">Somente não lidos</option>
+                </select>
+              </label>
+              <label>Categoria
+                <select id="config-notificacoes-categoria">
+                  <option value="all">Todas as categorias</option>
+                  <option value="registration-created">Inscrições confirmadas</option>
+                  <option value="registration-cancelled">Inscrições canceladas</option>
+                  <option value="certificate">Certificados</option>
+                </select>
+              </label>
+            </div>
+            <div class="sige-config__actions">
+              <button type="button" class="sige-config__action" id="config-atualizar-notificacoes">Atualizar avisos</button>
+              <button type="button" class="sige-config__action" id="config-ler-notificacoes" disabled>Marcar todos como lidos</button>
+            </div>
+          </div>
+          <p id="config-notificacoes-status" class="sige-config__feedback" role="status"></p>
+          <ul id="config-notificacoes-lista" class="sige-config__notifications" aria-label="Avisos da conta"></ul>
+        </div>
       </section>
+
       <section id="preferencia-tema-sige" class="sige-config__card" role="tabpanel" aria-labelledby="aba-config-aparencia" tabindex="0" hidden>
         <div class="sige-config__section-head">
-          <h3 id="config-aparencia-titulo">Aparência</h3>
-          <p>Escolha o tema da interface. A preferência é aplicada imediatamente e permanece após recarregar a página.</p>
+          <h3>Aparência</h3>
+          <p>Personalize a interface. As mudanças são aplicadas assim que você fizer a escolha.</p>
         </div>
         <fieldset class="sige-config__options">
           <legend>Tema da interface</legend>
-          <label class="sige-config__option"><input type="radio" name="sige-config-theme" value="light"><span><strong>Claro</strong><small>Interface clara e institucional</small></span></label>
-          <label class="sige-config__option"><input type="radio" name="sige-config-theme" value="dark"><span><strong>Escuro</strong><small>Menor luminosidade para ambientes escuros</small></span></label>
-          <label class="sige-config__option"><input type="radio" name="sige-config-theme" value="auto"><span><strong>Automático</strong><small>Acompanha a preferência do sistema operacional</small></span></label>
+          <label class="sige-config__option"><input type="radio" name="sige-config-theme" value="light"><span><strong>Claro</strong></span></label>
+          <label class="sige-config__option"><input type="radio" name="sige-config-theme" value="dark"><span><strong>Escuro</strong></span></label>
+          <label class="sige-config__option"><input type="radio" name="sige-config-theme" value="auto"><span><strong>Automático</strong><small>Acompanha o dispositivo</small></span></label>
         </fieldset>
-        <p id="sige-config-feedback" class="sige-config__feedback" role="status" aria-live="polite"></p>
+        <div class="sige-config__form sige-config__appearance">
+          <label>Tamanho do texto
+            <select id="config-tamanho-texto">
+              <option value="padrao">Padrão</option>
+              <option value="ampliado">Ampliado</option>
+            </select>
+          </label>
+          <label class="sige-config__check"><input type="checkbox" id="config-reduzir-movimento"> Reduzir animações</label>
+          <button type="button" class="sige-config__action" id="config-restaurar-aparencia">Restaurar aparência padrão</button>
+        </div>
+        <p id="sige-config-feedback" class="sige-config__feedback" role="status"></p>
       </section>
+
       <section id="config-auditoria" class="sige-config__card" role="tabpanel" aria-labelledby="aba-config-auditoria" tabindex="0" hidden>
-        <div class="sige-config__section-head"><h3>Auditoria administrativa</h3><p>Consulte o histórico de operações administrativas. Os registros são somente para leitura e não contêm senhas, conteúdo enviado ou detalhes de erros.</p></div>
+        <div class="sige-config__section-head">
+          <h3>Auditoria administrativa</h3>
+          <p>Consulte o histórico de operações administrativas e seus resultados.</p>
+        </div>
         <form class="sige-config__form" id="filtro-config-auditoria" aria-label="Filtros da auditoria">
-          <label>Perfil responsável<select name="actorRole"><option value="">Todos</option><option value="ADMIN">Administrador</option><option value="ORGANIZADOR">Organizador</option><option value="PROFESSOR">Professor</option></select></label>
-          <label>Identificador do responsável<input name="actorId" autocomplete="off" maxlength="128" pattern="[A-Za-z0-9_\-]+" placeholder="Identificador exato, opcional"></label>
-          <label>Resultado<select name="outcome"><option value="">Todos</option><option value="success">Sucesso</option><option value="failure">Falha</option></select></label>
-          <button type="submit">Filtrar registros</button>
+          <div class="sige-config__fields">
+            <label>Perfil responsável
+              <select name="actorRole">
+                <option value="">Todos os perfis</option>
+                <option value="ADMIN">Administrador</option>
+                <option value="ORGANIZADOR">Organizador</option>
+                <option value="PROFESSOR">Professor</option>
+              </select>
+            </label>
+            <label>Resultado
+              <select name="outcome">
+                <option value="">Todos os resultados</option>
+                <option value="success">Sucesso</option>
+                <option value="failure">Falha</option>
+              </select>
+            </label>
+            <label>Período
+              <select name="days">
+                <option value="">Todo o histórico</option>
+                <option value="1">Últimas 24 horas</option>
+                <option value="7">Últimos 7 dias</option>
+                <option value="30">Últimos 30 dias</option>
+              </select>
+            </label>
+            <label>Registros por página
+              <select name="limit"><option>25</option><option>50</option><option>100</option></select>
+            </label>
+            <label>Identificador do responsável
+              <input name="actorId" autocomplete="off" maxlength="128" pattern="[A-Za-z0-9_\-]+" placeholder="Identificador exato, opcional">
+            </label>
+          </div>
+          <div class="sige-config__actions">
+            <button type="submit" class="sige-config__action sige-config__action--primary">Filtrar registros</button>
+            <button type="button" class="sige-config__action" id="config-auditoria-limpar">Limpar filtros</button>
+            <button type="button" class="sige-config__action" id="config-auditoria-atualizar">Atualizar registros</button>
+          </div>
         </form>
-        <p id="config-auditoria-status" class="sige-config__feedback" role="status" aria-live="polite">Nenhuma consulta realizada.</p>
-        <div class="tabela-relatorios-wrapper" role="region" tabindex="0" aria-label="Tabela de registros de auditoria">
+        <p id="config-auditoria-status" class="sige-config__feedback" role="status"></p>
+        <div class="tabela-relatorios-wrapper" role="region" tabindex="0" aria-label="Tabela de registros de auditoria" id="config-auditoria-tabela" hidden>
           <table class="tabela-relatorios">
-            <caption>Histórico de operações (horário de Fortaleza)</caption>
+            <caption>Histórico de operações administrativas</caption>
             <thead><tr><th scope="col">Data e hora</th><th scope="col">Responsável</th><th scope="col">Operação</th><th scope="col">Registro afetado</th><th scope="col">Resultado</th><th scope="col">Duração</th></tr></thead>
             <tbody id="config-auditoria-registros"></tbody>
           </table>
         </div>
-        <div class="sige-config__form" aria-label="Paginação da auditoria">
-          <div class="paginacao-inscricoes">
-            <button id="config-auditoria-anterior" type="button" disabled>Anterior</button>
-            <span id="config-auditoria-pagina" aria-live="polite">Página 1</span>
-            <button id="config-auditoria-proxima" type="button" disabled>Próxima</button>
-          </div>
+        <div id="config-auditoria-paginacao" class="sige-config__actions sige-config__pagination" hidden>
+          <button id="config-auditoria-anterior" class="sige-config__action" type="button" disabled>Anterior</button>
+          <span id="config-auditoria-pagina" aria-live="polite">Página 1</span>
+          <button id="config-auditoria-proxima" class="sige-config__action" type="button" disabled>Próxima</button>
         </div>
       </section>
+
       <section id="config-sobre" class="sige-config__card" role="tabpanel" aria-labelledby="aba-config-sobre" tabindex="0" hidden>
         <div class="sige-config__section-head">
-          <h3 id="config-sobre-titulo">Sobre o SIGE IFCE</h3>
+          <h3>Sobre o SIGE IFCE</h3>
           <p>Sistema de Gerenciamento de Eventos Científicos do Instituto Federal do Ceará.</p>
         </div>
-        <p>As preferências de aparência são locais do navegador. Dados de usuários, eventos e permissões são gerenciados pelo servidor.</p>
+        <div class="sige-config__stack">
+          <details class="sige-config__help">
+            <summary>Onde encontro meus certificados?</summary>
+            <p>Na área de <a href="/certificados">Certificados</a>, você pode consultar os documentos disponíveis na sua conta.</p>
+          </details>
+          <details class="sige-config__help">
+            <summary>Como recupero minha senha?</summary>
+            <p>Na página <a href="/recuperar-senha">Recuperar senha</a>, informe o e-mail cadastrado para solicitar o link.</p>
+          </details>
+          <details class="sige-config__help">
+            <summary>Onde minhas preferências ficam salvas?</summary>
+            <p>O tema, o tamanho do texto, as animações e a exibição das datas são preferências deste navegador. Os dados do perfil e a leitura dos avisos ficam na sua conta.</p>
+          </details>
+        </div>
       </section>
     </div>
   </div>

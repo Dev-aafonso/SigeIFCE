@@ -9,7 +9,11 @@ describe('NotificationsService', () => {
     const db = {
       registration: { findMany: jest.fn(async () => [{ id: 'r1', createdAt: now, cancelledAt: null, action: { title: 'Oficina', event: { title: 'Semana' } } }]) },
       certificate: { findMany: jest.fn(async () => [{ id: 'c1', issuedAt: now, event: { title: 'Semana' } }]) },
-      notificationRead: { findMany: jest.fn(async () => [{ key: 'certificate:c1' }]), upsert: jest.fn(async () => ({})) },
+      notificationRead: {
+        findMany: jest.fn(async () => [{ key: 'certificate:c1' }]),
+        upsert: jest.fn(async () => ({})),
+        createMany: jest.fn(async () => ({ count: 1 })),
+      },
     };
     return { db, service: new NotificationsService(db as unknown as PrismaService) };
   }
@@ -26,5 +30,17 @@ describe('NotificationsService', () => {
     expect(db.notificationRead.upsert).not.toHaveBeenCalled();
     await service.markRead('u1', 'certificate:c1');
     expect(db.notificationRead.upsert).toHaveBeenCalledWith(expect.objectContaining({ create: { userId: 'u1', key: 'certificate:c1' } }));
+  });
+  it('marca em lote apenas os avisos ainda não lidos do usuário autenticado', async () => {
+    const { service, db } = setup();
+    await expect(service.markAllRead('u1')).resolves.toEqual({ count: 1 });
+    expect(db.notificationRead.createMany).toHaveBeenCalledWith({
+      data: [{ userId: 'u1', key: 'registration-created:r1' }],
+      skipDuplicates: true,
+    });
+    db.notificationRead.createMany.mockClear();
+    db.notificationRead.findMany.mockResolvedValue([{ key: 'certificate:c1' }, { key: 'registration-created:r1' }]);
+    await expect(service.markAllRead('u1')).resolves.toEqual({ count: 0 });
+    expect(db.notificationRead.createMany).not.toHaveBeenCalled();
   });
 });

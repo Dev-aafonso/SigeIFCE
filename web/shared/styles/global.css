@@ -526,6 +526,13 @@ a {
   outline-offset: 2px;
 }
 ::selection { background: var(--ativo-fundo); color: var(--texto-claro); }
+:root.sige-texto-ampliado { font-size: 112.5%; }
+:root.sige-movimento-reduzido *, :root.sige-movimento-reduzido *::before, :root.sige-movimento-reduzido *::after {
+  scroll-behavior: auto !important;
+  transition-duration: .01ms !important;
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
