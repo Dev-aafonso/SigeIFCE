@@ -1,13 +1,14 @@
 import { expect, test, devices } from '@playwright/test';
 
 test('login oferece recuperação por e-mail e permite redefinir a senha pelo link', async ({ page }) => {
+  const password = 'nova-senha-de-teste-21';
   await page.route('**/auth/forgot-password', route => {
     expect(route.request().postDataJSON()).toEqual({ email: 'aluno@example.test' });
     return route.fulfill({ status: 202, json: { message: 'Se o e-mail estiver cadastrado, você receberá um link.' } });
   });
   await page.route('**/auth/reset-password', route => {
     expect(route.request().postDataJSON()).toEqual({
-      token: 'a'.repeat(43), password: 'nova-senha-21', passwordConfirmation: 'nova-senha-21',
+      token: 'a'.repeat(43), password, passwordConfirmation: password,
     });
     return route.fulfill({ json: { message: 'Senha redefinida com sucesso.' } });
   });
@@ -24,21 +25,54 @@ test('login oferece recuperação por e-mail e permite redefinir a senha pelo li
   const newPassword = page.getByLabel('Nova senha', { exact: true });
   const confirmation = page.getByLabel('Confirme a nova senha', { exact: true });
   const reset = page.getByRole('button', { name: 'Redefinir senha' });
-  await newPassword.fill('nova-senha-21');
+  await expect(newPassword).toHaveAttribute('minlength', '15');
+  await newPassword.fill(password);
   await page.getByRole('button', { name: 'Mostrar nova senha', exact: true }).click();
   await expect(newPassword).toHaveAttribute('type', 'text');
   await page.getByRole('button', { name: 'Ocultar nova senha', exact: true }).click();
   await expect(newPassword).toHaveAttribute('type', 'password');
-  await confirmation.fill('outra-senha-21');
+  await confirmation.fill('outra-senha-de-teste-21');
   await reset.click();
   await expect(confirmation).toBeFocused();
   await expect(confirmation).toHaveAttribute('aria-invalid', 'true');
-  await confirmation.fill('nova-senha-21');
+  await confirmation.fill(password);
   await reset.click();
   await expect(page.getByRole('heading', { name: 'Senha redefinida' })).toBeFocused();
   await expect(page.getByRole('status')).toHaveText('Você já pode entrar com a nova senha.');
   await expect(page.getByRole('link', { name: 'Voltar ao login' })).toBeVisible();
   await expect(page).toHaveURL(/\/recuperar-senha$/);
+});
+
+test('confirma a troca de e-mail somente após ação explícita e remove o token da URL', async ({ page }) => {
+  const token = 'a'.repeat(43);
+  const message = 'Seu e-mail foi atualizado. Entre novamente com o novo endereço.';
+  let confirmations = 0;
+  await page.route('**/users/me/email-change/confirm', route => {
+    confirmations += 1;
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().postDataJSON()).toEqual({ token });
+    return route.fulfill({ json: { message } });
+  });
+  await page.goto(`/confirmar-email#token=${token}`);
+  const confirm = page.getByRole('button', { name: 'Confirmar meu e-mail' });
+  await expect(confirm).toBeVisible();
+  await expect(page).toHaveURL(/\/confirmar-email$/);
+  expect(confirmations).toBe(0);
+
+  await confirm.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'E-mail confirmado' })).toBeFocused();
+  expect(confirmations).toBe(1);
+  await expect(page.getByRole('status')).toHaveText(message);
+  await expect(confirm).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Ir para o login' })).toHaveAttribute('href', '/entrar');
+});
+
+test('link inválido de troca de e-mail não permite enviar a confirmação', async ({ page }) => {
+  await page.goto('/confirmar-email#token=invalido');
+  await expect(page).toHaveURL(/\/confirmar-email$/);
+  await expect(page.getByRole('status')).toHaveText('Link inválido ou ausente.');
+  await expect(page.getByRole('button', { name: 'Confirmar meu e-mail' })).toBeHidden();
 });
 
 test('usa a grade do login na recuperação e adapta o formulário em telas pequenas', async ({ page }) => {
@@ -61,6 +95,13 @@ test('usa a grade do login na recuperação e adapta o formulário em telas pequ
   await expect(page.locator('.quadros-fundo')).toBeVisible();
 
   await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/entrar');
+  const passwordToggle = page.getByRole('button', { name: 'Mostrar ou ocultar senha' });
+  await expect(passwordToggle).toBeVisible();
+  const toggleBounds = await passwordToggle.boundingBox();
+  expect(toggleBounds?.width).toBeGreaterThanOrEqual(44);
+  expect(toggleBounds?.height).toBeGreaterThanOrEqual(44);
+
   await page.goto('/recuperar-senha#token=invalido');
   await expect(page.getByRole('heading', { name: 'Link inválido' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Redefinir senha' })).toBeHidden();

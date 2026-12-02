@@ -202,7 +202,7 @@
 
 .formulario-autenticacao .grupo-input-icone input {
   padding-left: calc(var(--espacamento-sm) + 28px);
-  padding-right: calc(var(--espacamento-sm) + 28px);
+  padding-right: calc(var(--espacamento-sm) + 42px);
 }
 
 .formulario-autenticacao input:focus {
@@ -212,7 +212,9 @@
 
 .botao-olho {
   position: absolute;
-  right: var(--espacamento-sm);
+  right: 0.15rem;
+  min-width: 44px;
+  min-height: 44px;
   background: none;
   border: none;
   color: var(--texto-suave);
@@ -241,7 +243,7 @@
   min-height: 2.75rem;
   box-sizing: border-box;
   padding: var(--espacamento-sm) var(--espacamento-md);
-  background-color: var(--ativo-borda);
+  background-color: #0b6339;
   color: #ffffff;
   border: none;
   border-radius: var(--raio-borda-sm);
@@ -260,8 +262,21 @@
 }
 
 .botao-primario:hover {
-  background-color: var(--ativo-texto);
+  background-color: #084b2b;
   transform: translateY(-1px);
+}
+
+.convite-cadastro { margin-top: 1rem; text-align: center; }
+.convite-cadastro button {
+  min-height: 44px;
+  padding-inline: .25rem;
+  border: 0;
+  background: transparent;
+  color: var(--ativo-texto);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
 }
 
 .link-recuperar-senha {

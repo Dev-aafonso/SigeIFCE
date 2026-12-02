@@ -188,7 +188,14 @@ document.addEventListener("DOMContentLoaded", () => {
     sessaoConfirmada = true;
     mostrarSessao(event.detail);
   });
-  void obterSessao().then(usuario => {
-    if (!sessaoConfirmada) mostrarSessao(usuario);
-  });
+  let consultaInicial = false;
+  function consultarSessao() {
+    if (consultaInicial || sessaoConfirmada || document.body.classList.contains('modo-auth')) return;
+    consultaInicial = true;
+    void obterSessao().then(usuario => {
+      if (!sessaoConfirmada) mostrarSessao(usuario);
+    });
+  }
+  document.addEventListener('sige:module-loaded', consultarSessao);
+  consultarSessao();
 });

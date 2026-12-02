@@ -200,9 +200,11 @@
             id="senha-cadastro"
             data-testid="signup-password"
             name="password"
-            minlength="6"
+            minlength="15"
+            maxlength="128"
             autocomplete="new-password"
             placeholder="Digite sua senha"
+            aria-describedby="ajuda-senha-cadastro"
             required
           />
           <button
@@ -228,6 +230,7 @@
         </div>
       </div>
 
+      <p id="ajuda-senha-cadastro" class="subtitulo-cartao">Use pelo menos 15 caracteres na senha.</p>
       <div class="grupo-formulario" id="grupo-codigo-gestor" hidden>
         <label for="codigo-gestor">Código privado de gestor *</label>
         <input id="codigo-gestor" type="password" autocomplete="off" maxlength="128" placeholder="Informe o código da instituição">

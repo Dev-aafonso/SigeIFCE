@@ -104,16 +104,25 @@ test('Configurações aplica preferências, mostra vínculo e confirma ações s
   await expect(page.getByLabel('Fuso horário')).toHaveValue('America/Manaus');
 });
 
-test('aluno edita o perfil nas Configurações e pede o link de senha pela conta autenticada', async ({ page }) => {
+test('aluno edita o perfil e solicita os links de e-mail e senha separadamente', async ({ page }) => {
   const student = { ...profile, role: 'ALUNO' };
+  const newEmail = 'novo@example.test';
+  const currentPassword = 'senha-original-de-teste';
+  const emailMessage = 'Link de confirmação enviado para o novo e-mail.';
   await page.route('**/auth/me', route => route.fulfill({ json: student }));
   await page.route('**/users/me', route => {
     if (route.request().method() === 'PATCH') {
       const data = route.request().postDataJSON();
       expect(data).not.toHaveProperty('currentPassword');
+      expect(data.email).toBe(student.email);
       return route.fulfill({ json: { ...student, ...data } });
     }
     return route.fulfill({ json: student });
+  });
+  await page.route('**/users/me/email-change', route => {
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().postDataJSON()).toEqual({ newEmail, currentPassword });
+    return route.fulfill({ status: 202, json: { message: emailMessage } });
   });
   await page.route('**/auth/password-change/request', route => {
     expect(route.request().method()).toBe('POST');
@@ -123,11 +132,20 @@ test('aluno edita o perfil nas Configurações e pede o link de senha pela conta
   await page.goto('/configuracoes/perfil');
   const name = page.getByLabel('Nome completo', { exact: true });
   await expect(name).toHaveValue(student.name);
-  const email = page.getByLabel('E-mail da conta');
-  await email.fill('novo@example.test');
-  await expect(page.getByLabel('Senha atual')).toHaveAttribute('required', '');
-  await email.fill(student.email);
-  await expect(page.getByLabel('Senha atual')).toBeHidden();
+  const email = page.getByLabel('E-mail da conta', { exact: true });
+  await expect(email).toHaveValue(student.email);
+  await expect(email).not.toBeEditable();
+  const password = page.getByLabel('Senha atual', { exact: true });
+  await expect(password).toBeHidden();
+  await page.getByText('Alterar e-mail da conta', { exact: true }).click();
+  await page.getByLabel('Novo e-mail', { exact: true }).fill(newEmail);
+  await expect(password).toHaveAttribute('required', '');
+  await password.fill(currentPassword);
+  await page.getByRole('button', { name: 'Enviar link para o novo e-mail' }).click();
+  await expect(page.locator('#config-email-feedback')).toHaveText(emailMessage);
+  await expect(email).toHaveValue(student.email);
+  await expect(password).toHaveValue('');
+
   await name.fill('Conta QA atualizada');
   await page.getByRole('button', { name: 'Salvar dados do perfil' }).click();
   await expect(page.locator('#nome-usuario')).toHaveText('Conta QA atualizada');

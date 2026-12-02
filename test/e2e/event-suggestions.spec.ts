@@ -419,7 +419,9 @@ test('cadastro de professor solicita o código do perfil e envia o campo à API'
   await expect(code).toHaveAttribute('required', '');
   await page.getByTestId('signup-name').fill('Docente de teste');
   await page.getByTestId('signup-email').fill('docente@example.test');
-  await page.getByTestId('signup-password').fill('senha-de-teste');
+  const password = page.getByTestId('signup-password');
+  await expect(password).toHaveAttribute('minlength', '15');
+  await password.fill('senha-de-teste-docente');
   await code.fill('codigo-de-teste');
   const request = page.waitForRequest('**/auth/register');
   await page.getByTestId('signup-submit').click();

@@ -46,6 +46,7 @@ model User {
   certificates  Certificate[]
   notificationReads NotificationRead[]
   passwordReset PasswordResetToken?
+  emailChange EmailChangeToken?
   waitlistEntries WaitlistEntry[]
 }
 
@@ -53,6 +54,17 @@ model PasswordResetToken {
   userId String @id
   tokenHash String @unique
   email String
+  sessionVersion Int
+  createdAt DateTime
+  expiresAt DateTime
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model EmailChangeToken {
+  userId String @id
+  tokenHash String @unique
+  currentEmail String
+  newEmail String
   sessionVersion Int
   createdAt DateTime
   expiresAt DateTime

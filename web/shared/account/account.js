@@ -26,6 +26,14 @@ export function solicitarTrocaSenha() {
   return api('/auth/password-change/request', { method: 'POST' });
 }
 
+export function solicitarTrocaEmail(data) {
+  return api('/users/me/email-change', { method: 'POST', data });
+}
+
+export function confirmarTrocaEmail(token) {
+  return api('/users/me/email-change/confirm', { method: 'POST', data: { token } });
+}
+
 export function voltarAoLogin() {
   try {
     localStorage.removeItem('sige_access_token');

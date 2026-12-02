@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { BadRequestException, ConflictException, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import * as argon2 from 'argon2';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { UserRole } from '../../generated/prisma/client';
 import { UsersService } from './users.service';
 
@@ -45,7 +44,7 @@ describe('UsersService — perfil e integridade da conta', () => {
   it('normaliza nome, email e campos acadêmicos, inclusive valores vazios', async () => {
     const dto = { name: '  Pessoa  ', email: ' ACCOUNT@EXAMPLE.TEST ', enrollmentNumber: ' 123 ', course: ' ', campus: ' Cedro ' };
     expect(await service.updateMyProfile(account.id, dto)).toBe(account);
-    expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: account.id }, data: { name: 'Pessoa', enrollmentNumber: '123', course: null, campus: 'Cedro' } }));
+    expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: account.id, isActive: true }, data: { name: 'Pessoa', enrollmentNumber: '123', course: null, campus: 'Cedro' } }));
   });
 
   it('preserva campos opcionais não informados', async () => {
@@ -70,26 +69,16 @@ describe('UsersService — perfil e integridade da conta', () => {
     await expect(service.updateMyProfile(account.id, dto)).rejects.toBe(underlying);
   });
 
-  it('exige a senha atual válida para alterar o endereço de recuperação', async () => {
+  it('impede a alteração direta do e-mail pelo perfil', async () => {
     const dto = { name: account.name, email: 'new@example.test' };
-    await expect(service.updateMyProfile(account.id, dto)).rejects.toBeInstanceOf(UnauthorizedException);
-    const password = await argon2.hash('fixture-original');
-    prisma.user.findUnique.mockResolvedValueOnce({ ...account, password } as never);
-    await expect(service.updateMyProfile(account.id, { ...dto, currentPassword: 'fixture-incorreta' })).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(service.updateMyProfile(account.id, dto)).rejects.toBeInstanceOf(ConflictException);
     expect(prisma.user.update).not.toHaveBeenCalled();
   });
 
-  it('altera o e-mail com a senha correta e invalida as sessões anteriores', async () => {
-    const currentPassword = 'fixture-original';
-    const email = 'new@example.test';
-    prisma.user.findUnique.mockResolvedValue({ ...account, sessionVersion: 2, password: await argon2.hash(currentPassword) } as never);
-    await service.updateMyProfile(account.id, { name: account.name, email, currentPassword });
-    expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: account.id, email: account.email, sessionVersion: 2, isActive: true },
-      data: { name: account.name, email, sessionVersion: { increment: 1 } },
-    }));
-    prisma.user.update.mockRejectedValueOnce({ code: 'P2025' } as never);
-    await expect(service.updateMyProfile(account.id, { name: account.name, email, currentPassword })).rejects.toBeInstanceOf(ConflictException);
+  it('protege a alteração de perfil se a conta foi inativada', async () => {
+    prisma.user.findUnique.mockResolvedValue({ ...account, isActive: false } as never);
+    await expect(service.updateMyProfile(account.id, { name: account.name, email: account.email })).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.user.update).not.toHaveBeenCalled();
   });
 
   it('invalida sessões quando o perfil administrativo modifica papel ou status', async () => {

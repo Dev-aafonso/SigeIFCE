@@ -35,11 +35,11 @@ async function sendAttempt(headers: Record<string, string>, body: string): Promi
   }
 }
 
-export async function sendRecoveryEmail(apiKey: string, from: string, to: string, email: EmailContent): Promise<SendResult> {
+export async function sendAccountEmail(apiKey: string, from: string, to: string, email: EmailContent, purpose = 'password-reset'): Promise<SendResult> {
   const headers = {
     Authorization: 'Bearer ' + apiKey,
     'Content-Type': 'application/json',
-    'Idempotency-Key': `password-reset/${randomUUID()}`,
+    'Idempotency-Key': `${purpose}/${randomUUID()}`,
   };
   const body = JSON.stringify({ from, to: [to], ...email });
 

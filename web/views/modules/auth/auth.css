@@ -76,7 +76,6 @@ body.modo-auth .conteudo-principal {
     width: min(60vw, 320px);
   }
   .quadros-fundo {
-    transform: translateY(-50%) scale(0.5);
-    height: min(45vh, 380px);
+    display: none;
   }
 }
