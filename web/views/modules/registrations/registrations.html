@@ -118,7 +118,7 @@
         <h3 id="titulo-lista-espera">Lista de espera</h3>
         <p>Solicitações por ação. Quando uma vaga for liberada, a ordem de entrada será respeitada.</p>
       </div>
-      <button class="botao-inscricao botao-inscricao-secundario" type="button" data-inscricao-action="refresh-waitlist">Atualizar</button>
+      <button class="botao-inscricao botao-inscricao-secundario" type="button" data-inscricao-action="refresh-waitlist">Atualizar fila</button>
     </header>
     <div class="tabela-inscricoes-wrapper">
       <table class="tabela-inscricoes">
@@ -128,6 +128,13 @@
       </table>
       <div id="estado-lista-espera" class="estado-inscricoes" role="status" aria-live="polite" hidden></div>
     </div>
+    <footer class="rodape-inscricoes">
+      <p id="pagina-lista-espera" role="status"></p>
+      <nav class="paginacao-inscricoes" aria-label="Paginação da lista de espera">
+        <button id="lista-espera-anterior" type="button" class="botao-inscricao botao-inscricao-secundario" disabled>Anterior</button>
+        <button id="lista-espera-proxima" type="button" class="botao-inscricao botao-inscricao-secundario" disabled>Próxima</button>
+      </nav>
+    </footer>
   </section>
 
   <section

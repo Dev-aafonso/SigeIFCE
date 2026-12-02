@@ -633,6 +633,7 @@ test('fluxos integrados do backend no PostgreSQL isolado', async (t) => {
     const winner = responses.findIndex(response => [200, 201].includes(response.status));
     assert.ok(winner >= 0); assert.equal(responses.filter(response => [200, 201].includes(response.status)).length, 1);
     expectStatus(responses[1 - winner], 409, 'Última vaga ocupada');
+    assert.equal(responses[1 - winner].body.code, 'WAITLIST_AVAILABLE');
     expectStatus(await participants[winner].post(`/registrations/actions/${actions[1]}`).send({}), 409, 'Horário sobreposto');
     expectStatus(await participants[winner].post(`/registrations/actions/${actions[2]}`).send({}), [200, 201], 'Horário adjacente');
     const count = await db.query('SELECT COUNT(*)::int AS total FROM "Registration" WHERE "actionId" = $1 AND status = $2', [actions[0], 'ACTIVE']);
@@ -646,6 +647,10 @@ test('fluxos integrados do backend no PostgreSQL isolado', async (t) => {
       expectStatus(queued, [200, 201], 'Entrada na fila de espera');
       assert.equal(queued.body.status, 'WAITING');
       assert.equal(queued.body.position, 1);
+      const nextClient = ctx.admin;
+      const next = await nextClient.post(waitPath).timeout({ deadline: 15000 });
+      expectStatus(next, [200, 201], 'Entrada posterior na fila');
+      assert.equal(next.body.position, 2);
 
       const ownList = await waitingClient.get('/registrations/waitlist/me').timeout({ deadline: 15000 });
       expectStatus(ownList, 200, 'Fila do participante');
@@ -658,6 +663,10 @@ test('fluxos integrados do backend no PostgreSQL isolado', async (t) => {
       const promoted = await db.query('SELECT w.status, r.status AS registration_status FROM "WaitlistEntry" w JOIN "Registration" r ON r."actionId" = w."actionId" AND r."userId" = w."userId" WHERE w.id = $1', [queued.body.id]);
       assert.equal(promoted.rows[0]?.status, 'PROMOTED');
       assert.equal(promoted.rows[0]?.registration_status, 'ACTIVE');
+      const nextList = await nextClient.get('/registrations/waitlist/me').timeout({ deadline: 15000 });
+      expectStatus(nextList, 200, 'Consulta após primeira promoção');
+      assert.ok(nextList.body.data.some(entry => entry.id === next.body.id && entry.status === 'WAITING' && entry.position === 1));
+      expectStatus(await nextClient.delete(waitPath).timeout({ deadline: 15000 }), 200, 'Saída da segunda pessoa');
       const occupancy = await db.query('SELECT COUNT(*)::int AS total FROM "Registration" WHERE "actionId" = $1 AND status = $2', [actions[0], 'ACTIVE']);
       assert.equal(occupancy.rows[0].total, 1, 'Promoção deve respeitar a capacidade');
 

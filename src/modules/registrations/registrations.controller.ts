@@ -2,6 +2,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Query,
   Param,
   Post,
@@ -48,6 +49,7 @@ export class RegistrationsController {
   }
 
   @Get('waitlist/me')
+  @Header('Cache-Control', 'no-store')
   listWaitlist(@Req() request: AuthenticatedRequest, @Query() query: WaitlistQueryDto) {
     return this.registrationsService.listWaitlistMine(this.userId(request), query);
   }

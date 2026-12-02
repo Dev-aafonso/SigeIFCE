@@ -61,6 +61,31 @@ test('minicards da pesquisa abrem o evento e identificam o proprietário', async
   await expect(page.locator('#titulo-modal-detalhes-evento')).toHaveText('Feira de Tecnologia');
 });
 
+test('detalhes de evento lotado permitem entrar na lista de espera pelo teclado', async ({ page }) => {
+  const action = {
+    id: 'acao-lotada', title: 'Oficina lotada', status: 'ATIVA',
+    startDate: '2099-05-01T13:00:00Z', endDate: '2099-05-01T14:00:00Z',
+    capacity: 1, remaining: 0,
+  };
+  const full = { ...events[0], actions: [action] };
+  await page.route('**/events/organizer/list?*', route =>
+    route.fulfill({ json: { data: [full], meta: { page: 1, pages: 1, total: 1 } } }));
+  await page.route('**/registrations/actions/acao-lotada/waitlist', route => {
+    expect(route.request().method()).toBe('POST');
+    return route.fulfill({ status: 201, json: { id: 'fila-1', status: 'WAITING', position: 2 } });
+  });
+
+  await page.goto('/#/events');
+  const card = page.locator('.cartao-evento-publico').first();
+  await expect(card).toContainText('Lotado');
+  await card.getByRole('button', { name: /ver detalhes/i }).press('Enter');
+  const dialog = page.getByRole('dialog');
+  const join = dialog.getByRole('button', { name: 'Entrar na lista de espera' });
+  await join.press('Enter');
+  await expect(dialog.getByRole('button', { name: 'Na lista de espera' })).toBeDisabled();
+  await expect(dialog.getByRole('status')).toContainText('Posição: 2');
+});
+
 test('capas de eventos preenchem minicards e diálogos sem depender da dimensão original', async ({ page }) => {
   const covers = [
     { id: 'quadrada', width: 512, height: 512 },

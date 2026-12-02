@@ -17,7 +17,7 @@ const config: Config = {
       },
     ],
   },
-  collectCoverageFrom: ['src/**/*.ts'],
+  collectCoverageFrom: ['src/**/*.ts', '!src/generated/**', '!src/**/*.spec.ts'],
   coverageDirectory: './coverage',
   moduleDirectories: ['node_modules'],
 };
