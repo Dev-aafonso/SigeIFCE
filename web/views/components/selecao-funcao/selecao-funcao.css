@@ -46,20 +46,10 @@
   justify-content: center;
 }
 
-.titulo-selecao-funcao {
-  font-size: var(--texto-xl);
-  font-weight: 700;
-  color: var(--texto-claro);
-  letter-spacing: -0.01em;
-  margin-bottom: var(--espacamento-xs);
-}
-
-.subtitulo-selecao-funcao {
-  font-size: var(--texto-sm);
-  color: var(--texto-suave);
-  line-height: 1.4;
+.envoltorio-selecao-funcao > .cabecalho-pagina {
+  width: 100%;
   margin-bottom: var(--espacamento-md);
-  max-width: 600px;
+  text-align: start;
 }
 
 .grade-cartoes-funcao {

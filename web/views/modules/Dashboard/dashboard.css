@@ -5,29 +5,6 @@
   margin-inline: auto;
 }
 
-.cabecalho-painel-perfil {
-  display: grid;
-  gap: var(--espacamento-xs);
-}
-
-.sobretitulo-painel {
-  color: var(--ativo-texto);
-  font-size: var(--texto-xs);
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.cabecalho-painel-perfil h2 {
-  color: var(--texto-claro);
-  font-size: var(--texto-2xl);
-}
-
-.cabecalho-painel-perfil p:last-child {
-  color: var(--texto-suave);
-  font-size: var(--texto-base);
-}
-
 .painel-metricas-administrativas {
   display: grid;
   gap: clamp(0.75rem, 1.7vw, 1.2rem);

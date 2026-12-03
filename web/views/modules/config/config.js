@@ -1,6 +1,6 @@
-import { encerrarSessoes, solicitarTrocaSenha } from '../../../shared/account/account.js';
+import { encerrarSessoes, solicitarTrocaEmail, solicitarTrocaSenha } from '../../../shared/account/account.js';
 import { normalizeRole } from '../../../shared/core/access-control.mjs';
-import { withButtonBusy } from '../../../shared/core/button-busy.mjs';
+import { busyHandler, withButtonBusy } from '../../../shared/core/button-busy.mjs';
 import { obterSessao } from '../../../shared/core/session.mjs';
 import { definirPreferenciaTema, obterPreferenciaTema } from '../../../shared/core/theme.js';
 import {
@@ -101,7 +101,25 @@ function prepararConta(root) {
   const logoutStatus = dialog.querySelector('#config-seguranca-feedback');
   const send = root.querySelector('#config-solicitar-troca-senha');
   const passwordStatus = root.querySelector('#config-senha-feedback');
+  const emailForm = root.querySelector('#config-solicitar-email');
+  const emailStatus = root.querySelector('#config-email-feedback');
   let logoutTrigger;
+  emailForm.addEventListener('submit', busyHandler(async () => {
+    const { newEmail, currentPassword } = emailForm.elements;
+    delete emailStatus.dataset.state;
+    emailStatus.textContent = 'Solicitando o link…';
+    try {
+      const result = await solicitarTrocaEmail({ newEmail: newEmail.value.trim(), currentPassword: currentPassword.value });
+      emailStatus.textContent = result.message;
+    } catch (error) {
+      emailStatus.dataset.state = 'error';
+      emailStatus.textContent = error.status === 503
+        ? 'O envio do link está temporariamente indisponível.'
+        : error.message || 'Não foi possível solicitar a alteração.';
+    } finally {
+      currentPassword.value = '';
+    }
+  }));
   send.addEventListener('click', () => withButtonBusy(send, async () => {
     delete passwordStatus.dataset.state;
     passwordStatus.textContent = 'Solicitando o link…';

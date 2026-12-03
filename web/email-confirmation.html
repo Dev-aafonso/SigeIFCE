@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/web/views/modules/auth/auth.css">
   <link rel="stylesheet" href="/web/views/components/login/login.css">
   <link rel="stylesheet" href="/web/shared/account/password-recovery.css">
+  <link rel="stylesheet" href="/web/shared/styles/page-header.css">
   <script type="module" src="/web/shared/account/auth-intro.mjs"></script>
   <script type="module" src="/web/shared/account/email-confirmation.mjs"></script>
 </head>
@@ -21,8 +22,12 @@
       <div class="grade-autenticacao">
         <sige-auth-intro class="info-autenticacao"></sige-auth-intro>
         <section class="cartao-autenticacao recuperacao-cartao" aria-labelledby="titulo-confirmacao">
-          <h1 id="titulo-confirmacao" tabindex="-1">Confirmar novo e-mail</h1>
-          <p class="subtitulo-cartao" id="explicacao-confirmacao">Confirme a alteração para usar este endereço no SIGE IFCE.</p>
+          <header class="cabecalho-pagina cabecalho-pagina--compacto">
+            <div class="cabecalho-pagina__texto">
+              <h1 id="titulo-confirmacao" tabindex="-1">Confirmar novo e-mail</h1>
+              <p id="explicacao-confirmacao">Confirme a alteração para usar este endereço no SIGE IFCE.</p>
+            </div>
+          </header>
           <form class="formulario-autenticacao" id="form-confirmar-email" hidden>
             <button type="submit" class="botao-primario">Confirmar meu e-mail</button>
           </form>

@@ -1,0 +1,72 @@
+.cabecalho-pagina {
+  --cabecalho-superficie: var(--sige-surface-raised, light-dark(#fff, #1a2631));
+  --cabecalho-borda: var(--sige-border-soft, light-dark(#dce5e0, #344650));
+  --cabecalho-verde: var(--ativo-fundo, light-dark(#eaf5ee, #204331));
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  padding: clamp(1.2rem, 2.7vw, 2.1rem);
+  border: 1px solid var(--cabecalho-borda);
+  border-radius: 16px;
+  background: linear-gradient(115deg, var(--cabecalho-superficie) 52%, color-mix(in srgb, var(--cabecalho-verde) 72%, var(--cabecalho-superficie)));
+  box-shadow: var(--sige-shadow-card, 0 2px 8px rgb(15 36 24 / .045));
+}
+
+.cabecalho-pagina::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-block-start: -3.5rem;
+  inset-inline-end: -2rem;
+  width: 12rem;
+  aspect-ratio: 1;
+  border: 1.25rem solid color-mix(in srgb, var(--ativo-borda, #159447) 8%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.cabecalho-pagina__texto { min-width: 0; flex: 1 1 min(100%, 20rem); }
+.cabecalho-pagina__texto :is(h1, h2, h3) {
+  margin: 0;
+  color: var(--texto-claro, #1c2938);
+  font-size: clamp(1.55rem, 2.65vw, 2.1rem);
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+
+.cabecalho-pagina .cabecalho-pagina__texto p {
+  margin: .5rem 0 0;
+  max-width: 70ch;
+  color: var(--texto-suave, #536657);
+  font-size: .92rem;
+  line-height: 1.5;
+}
+
+.cabecalho-pagina .cabecalho-pagina__texto .cabecalho-pagina__contexto {
+  margin: 0 0 .65rem;
+  color: var(--ativo-texto, #006b35);
+  font-size: .72rem;
+  font-weight: 750;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.cabecalho-pagina--compacto {
+  margin-block-end: 1rem;
+  padding: clamp(.9rem, 2vw, 1.25rem);
+  text-align: start;
+}
+
+.cabecalho-pagina--compacto::after { width: 8rem; border-width: .85rem; }
+.cartao-autenticacao .cabecalho-pagina__texto :is(h1, h3) { margin: 0; }
+
+@media (max-width: 620px) {
+  .cabecalho-pagina::after { width: 8rem; inset-inline-end: -3rem; }
+  .cabecalho-pagina > :is(button, a) { width: 100%; }
+}

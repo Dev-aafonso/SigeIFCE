@@ -26,10 +26,9 @@
 :where(.modulo-inscricoes,.modulo-participantes,.modulo-certificados,.modulo-relatorios) :where(.sobretitulo-inscricoes,.sobretitulo-certificados,.sobretitulo-relatorios) {
   font-size: .72rem; font-weight: 800; letter-spacing: .095em; text-transform: uppercase; color: var(--ativo-texto);
 }
-:where(.cabecalho-inscricoes,.cabecalho-participantes,.cabecalho-certificados,.cabecalho-relatorios,.cabecalho-secao-certificados,.cabecalho-historico-inscricoes,.titulo-secao-relatorios,.titulo-secao-relatorio) {
+:where(.cabecalho-secao-certificados,.cabecalho-historico-inscricoes,.titulo-secao-relatorios,.titulo-secao-relatorio) {
   display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap: 1rem;
 }
-:where(.cabecalho-inscricoes,.cabecalho-participantes,.cabecalho-certificados,.cabecalho-relatorios) > div:first-child { flex: 1 1 18rem; }
 :where(.botao-inscricao,.botao-certificado,.botao-relatorio) {
   display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
   min-height:42px;border:1px solid var(--borda-controle);border-radius:9px;
@@ -109,7 +108,6 @@
 :where(.modulo-inscricoes,.modulo-participantes,.modulo-certificados,.modulo-relatorios) .estado-erro-sige {color:var(--cor-erro);}
 @media (max-width:720px) {
   :where(.modulo-inscricoes,.modulo-participantes,.modulo-certificados,.modulo-relatorios) {gap:1rem;}
-  :where(.cabecalho-inscricoes,.cabecalho-participantes,.cabecalho-certificados,.cabecalho-relatorios) {align-items:stretch;}
   :where(.botao-inscricao,.botao-certificado,.botao-relatorio) {min-height:44px;}
   :where(.filtros-inscricoes,.filtros-participantes,.form-evento-certificados,.form-filtros-relatorios) > * {flex:1 1 100%;}
   .grade-graficos-relatorios {grid-template-columns:minmax(0,1fr);}

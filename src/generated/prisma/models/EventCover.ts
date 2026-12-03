@@ -322,10 +322,6 @@ export type EventCoverUncheckedUpdateOneWithoutEventNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.EventCoverUpdateToOneWithWhereWithoutEventInput, Prisma.EventCoverUpdateWithoutEventInput>, Prisma.EventCoverUncheckedUpdateWithoutEventInput>
 }
 
-export type BytesFieldUpdateOperationsInput = {
-  set?: runtime.Bytes
-}
-
 export type EventCoverCreateWithoutEventInput = {
   mimeType: string
   data: runtime.Bytes

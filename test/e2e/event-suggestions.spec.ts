@@ -86,6 +86,32 @@ test('detalhes de evento lotado permitem entrar na lista de espera pelo teclado'
   await expect(dialog.getByRole('status')).toContainText('Posição: 2');
 });
 
+test('o botão da ação cabe em uma linha no desktop e ocupa a largura do cartão no celular', async ({ page }) => {
+  const action = {
+    id: 'acao-disponivel', title: 'Oficina de teste', status: 'ATIVA',
+    startDate: '2099-05-01T13:00:00Z', endDate: '2099-05-01T14:00:00Z',
+    capacity: 5, remaining: 5,
+  };
+  await page.route('**/events/organizer/list?*', route => route.fulfill({
+    json: { data: [{ ...events[0], actions: [action] }], meta: { page: 1, pages: 1, total: 1 } },
+  }));
+  await page.goto('/eventos');
+  await page.locator('.cartao-evento-publico').first().getByRole('button', { name: /ver evento/i }).click();
+  const button = page.getByRole('dialog').getByRole('button', { name: 'Inscrever-se nesta ação' });
+  await expect(button).toBeVisible();
+  const lines = await button.evaluate(element => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getClientRects().length;
+  });
+  expect(lines).toBe(1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobile = await button.boundingBox();
+  const container = await button.locator('..').boundingBox();
+  expect(mobile!.height).toBeGreaterThanOrEqual(44);
+  expect(mobile!.width).toBeCloseTo(container!.width, 0);
+});
+
 test('capas de eventos preenchem minicards e diálogos sem depender da dimensão original', async ({ page }) => {
   const covers = [
     { id: 'quadrada', width: 512, height: 512 },

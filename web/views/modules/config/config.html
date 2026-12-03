@@ -1,7 +1,7 @@
 <section class="module-wrapper fade-in sige-config" aria-labelledby="config-titulo">
-  <header class="sige-config__header">
-    <span class="sige-config__emblema"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="var(--config-superficie)"/><circle cx="16" cy="17" r="2" fill="var(--config-superficie)"/></svg></span>
-    <div>
+  <header class="cabecalho-pagina">
+    <div class="cabecalho-pagina__texto">
+      <p class="cabecalho-pagina__contexto">SIGE IFCE</p>
       <h2 id="config-titulo">Configurações</h2>
       <p>Gerencie sua conta, seus avisos e suas preferências no SIGE IFCE.</p>
     </div>
@@ -57,10 +57,19 @@
         <p data-config-login role="status">Verificando sua sessão…</p>
         <div data-config-session hidden>
           <div class="sige-config__identity" id="config-perfil-identidade" hidden>
-            <span class="sige-config__avatar" id="config-perfil-avatar" aria-hidden="true"></span>
+            <span class="sige-config__avatar avatar-conta" aria-hidden="true"><span id="config-perfil-avatar"></span><img id="config-foto-perfil" alt="" hidden></span>
             <div>
               <strong id="config-perfil-nome"></strong>
               <span class="sige-config__perfil-papel" id="config-perfil-papel"></span>
+              <form id="config-form-foto" class="sige-config__actions sige-config__foto-acoes">
+                <input id="config-arquivo-foto" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+                <button type="button" class="sige-config__action" id="config-escolher-foto" aria-describedby="config-foto-ajuda">Escolher foto</button>
+                <button type="submit" class="sige-config__action sige-config__action--primary" id="config-salvar-foto" hidden>Salvar foto</button>
+                <button type="button" class="sige-config__action" id="config-descartar-foto" hidden>Descartar seleção</button>
+                <button type="button" class="sige-config__action sige-config__action--danger" id="config-remover-foto" hidden>Remover foto</button>
+              </form>
+              <p id="config-foto-ajuda">JPG, PNG ou WebP de até 8 MB.</p>
+              <p class="sige-config__feedback" id="config-foto-feedback" role="status" aria-atomic="true"></p>
             </div>
           </div>
           <p class="sige-config__feedback" id="config-perfil-carregamento" role="status"></p>
@@ -86,18 +95,6 @@
             </div>
             <p class="sige-config__feedback" id="config-perfil-feedback" role="status"></p>
           </form>
-          <details class="sige-config__help sige-config__local-institution" id="config-troca-email" hidden>
-            <summary>Alterar e-mail da conta</summary>
-            <form class="sige-config__form" id="config-solicitar-email">
-              <p>O novo endereço só será ativado após sua confirmação por link. Depois, entre novamente no SIGE com o e-mail novo.</p>
-              <div class="sige-config__fields">
-                <label>Novo e-mail<input name="newEmail" type="email" autocomplete="email" required maxlength="254"></label>
-                <label>Senha atual<input name="currentPassword" type="password" autocomplete="current-password" required></label>
-              </div>
-              <button type="submit" class="sige-config__action">Enviar link para o novo e-mail</button>
-              <p class="sige-config__feedback" role="status" id="config-email-feedback"></p>
-            </form>
-          </details>
           <div class="sige-config__actions sige-config__profile-links">
             <a href="/configuracoes/seguranca" class="sige-config__action" data-config-section="seguranca"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-3 7-10V6l-7-3-7 3v5c0 7 7 10 7 10Z"/><path d="m9 12 2 2 4-4"/></svg>Alterar senha</a>
             <button type="button" class="sige-config__action sige-config__action--danger" data-config-logout="perfil"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-8h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/></svg>Sair da conta</button>
@@ -137,7 +134,7 @@
       <section id="config-seguranca" class="sige-config__card" role="tabpanel" aria-labelledby="aba-config-seguranca" tabindex="0" hidden>
         <div class="sige-config__section-head">
           <h3>Segurança</h3>
-          <p>Cuide da sua senha e do acesso à sua conta.</p>
+          <p>Gerencie sua senha, seu e-mail e o acesso à conta.</p>
         </div>
         <p data-config-login role="status">Verificando sua sessão…</p>
         <div class="sige-config__stack" data-config-session hidden>
@@ -152,6 +149,18 @@
           <details class="sige-config__help">
             <summary>Não recebeu o link?</summary>
             <p>Confira o endereço cadastrado em <a href="/configuracoes/perfil" data-config-section="perfil">Perfil</a> e procure a mensagem nas pastas Spam e Lixo eletrônico.</p>
+          </details>
+          <details class="sige-config__help" id="config-troca-email">
+            <summary>Alterar e-mail da conta</summary>
+            <form class="sige-config__form" id="config-solicitar-email">
+              <p>O novo endereço só será ativado após sua confirmação por link. Depois, entre novamente no SIGE com o e-mail novo.</p>
+              <div class="sige-config__fields">
+                <label>Novo e-mail<input name="newEmail" type="email" autocomplete="email" required maxlength="254"></label>
+                <label>Senha atual<input name="currentPassword" type="password" autocomplete="current-password" required></label>
+              </div>
+              <button type="submit" class="sige-config__action">Enviar link para o novo e-mail</button>
+              <p class="sige-config__feedback" role="status" id="config-email-feedback"></p>
+            </form>
           </details>
           <div class="sige-config__setting">
             <div><h4>Sessões ativas</h4><p>Encerre o acesso em todos os dispositivos, inclusive neste.</p></div>

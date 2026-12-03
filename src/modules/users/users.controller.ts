@@ -3,19 +3,27 @@
   Controller,
   Delete,
   Get,
+  Header,
+  HttpCode,
   Param,
   Patch,
   Req,
+  Res,
+  UploadedFile,
   UnauthorizedException,
+  UseInterceptors,
 } from '@nestjs/common';
-import type { Request } from 'express';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Request, Response } from 'express';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { UserRole } from '../../generated/prisma/client';
 import { SelectRoleDto } from '../auth/dto/select-role.dto';
 import { Throttle } from '@nestjs/throttler';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UpdateStatusDto } from './dto/update-status.dto';
-import { UsersService } from './users.service';
+import { MAX_AVATAR_BYTES, UsersService } from './users.service';
+
+const ACCOUNT_ROLES = [UserRole.ADMIN, UserRole.ORGANIZADOR, UserRole.PROFESSOR, UserRole.ALUNO] as const;
 
 type AuthenticatedRequest = Request & {
   user?: {
@@ -41,12 +49,7 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get('me')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.ORGANIZADOR,
-    UserRole.PROFESSOR,
-    UserRole.ALUNO,
-  )
+  @Roles(...ACCOUNT_ROLES)
   findMyProfile(@Req() request: AuthenticatedRequest) {
     return this.usersService.findMyProfile(
       getAuthenticatedUserId(request),
@@ -55,12 +58,7 @@ export class UsersController {
 
   @Patch('me')
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.ORGANIZADOR,
-    UserRole.PROFESSOR,
-    UserRole.ALUNO,
-  )
+  @Roles(...ACCOUNT_ROLES)
   updateMyProfile(
     @Req() request: AuthenticatedRequest,
     @Body() dto: UpdateProfileDto,
@@ -69,6 +67,35 @@ export class UsersController {
       getAuthenticatedUserId(request),
       dto,
     );
+  }
+
+  @Get('me/avatar')
+  @Roles(...ACCOUNT_ROLES)
+  @Header('Cache-Control', 'private, no-store')
+  async findMyAvatar(@Req() request: AuthenticatedRequest, @Res() response: Response) {
+    const bytes = await this.usersService.findMyAvatar(getAuthenticatedUserId(request));
+    if (!bytes) return response.status(204).end();
+    return response.type('image/jpeg').send(Buffer.from(bytes));
+  }
+
+  @Patch('me/avatar')
+  @Roles(...ACCOUNT_ROLES)
+  @HttpCode(204)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @UseInterceptors(FileInterceptor('avatar', { limits: { fileSize: MAX_AVATAR_BYTES, files: 1, fields: 0 } }))
+  saveMyAvatar(
+    @Req() request: AuthenticatedRequest,
+    @UploadedFile() file?: { buffer: Buffer; mimetype: string },
+  ) {
+    return this.usersService.saveMyAvatar(getAuthenticatedUserId(request), file);
+  }
+
+  @Delete('me/avatar')
+  @Roles(...ACCOUNT_ROLES)
+  @HttpCode(204)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  removeMyAvatar(@Req() request: AuthenticatedRequest) {
+    return this.usersService.removeMyAvatar(getAuthenticatedUserId(request));
   }
 
   @Get()

@@ -22,16 +22,8 @@
   border-radius: 0;
   box-shadow: none;
 }
-.conteudo-principal :is(.cabecalho-eventos,.cabecalho-usuarios,.cabecalho-inscricoes,.cabecalho-participantes,.cabecalho-certificados,.cabecalho-relatorios,.cabecalho-painel-perfil) h2 {
-  color: var(--texto-claro);
-  font-size: clamp(1.7rem, 2.4vw, 2.05rem);
-  line-height: 1.2;
-  letter-spacing: -.035em;
-}
-.conteudo-principal :is(.cabecalho-eventos,.cabecalho-usuarios,.cabecalho-inscricoes,.cabecalho-participantes,.cabecalho-certificados,.cabecalho-relatorios,.cabecalho-painel-perfil) p {
-  color: var(--texto-suave);
-  line-height: 1.5;
-}
+
+
 .cabecalho-topo { box-shadow: 0 1px 5px rgb(0 0 0 / .025); }
 .menu-navegacao { gap: .25rem; }
 .barra-lateral .botao-menu { min-height: 44px; margin-bottom: .2rem; border-radius: 9px; }
@@ -109,7 +101,6 @@
 .digitalizacao-relatorios #lista-digitalizacoes article button { justify-self: start; }
 @media (max-width: 700px) {
   .conteudo-principal { padding: 1rem; }
-  .conteudo-principal :is(.cabecalho-eventos,.cabecalho-usuarios,.cabecalho-inscricoes,.cabecalho-participantes,.cabecalho-certificados,.cabecalho-relatorios) { align-items: flex-start; flex-wrap: wrap; }
   .conteudo-principal :is(.dashboard-grade-geral,.grade-graficos-relatorios,.catalogo-relatorios) { grid-template-columns: minmax(0, 1fr); }
   .conteudo-principal :is(.tabela-inscricoes-wrapper,.tabela-relatorios-wrapper,.tabela-participantes-wrapper,.tabela-usuarios-conteiner) { overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
   .digitalizacao-relatorios > :is(#salvar-digitalizacao,#baixar-digitalizacao), .digitalizacao-relatorios .digitalizacao-exportacao button { width: 100%; }
@@ -130,7 +121,6 @@
 }
 @media (max-width: 420px) {
   .conteudo-principal { padding: .85rem; }
-  .conteudo-principal :is(.cabecalho-eventos,.cabecalho-usuarios,.cabecalho-inscricoes,.cabecalho-participantes,.cabecalho-certificados,.cabecalho-relatorios) > button { width: 100%; }
   .digitalizacao-relatorios .form-filtros-relatorios > * { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -147,21 +137,9 @@
 .barra-lateral .botao-menu.ativo { font-weight: 700; }
 .barra-lateral .rodape-barra-lateral { border-top-color: var(--sige-border-soft); }
 .conteudo-principal :is(.modulo-eventos,.painel-perfil,.gerenciamento-usuarios,.modulo-inscricoes,.modulo-participantes,.modulo-certificados,.modulo-relatorios) { color: var(--texto-principal); }
-.conteudo-principal :is(.cabecalho-eventos,.cabecalho-usuarios,.cabecalho-inscricoes,.cabecalho-participantes,.cabecalho-certificados,.cabecalho-relatorios) { margin-bottom: .15rem; }
-.conteudo-principal :is(.cabecalho-eventos,.cabecalho-usuarios,.cabecalho-inscricoes,.cabecalho-participantes,.cabecalho-certificados,.cabecalho-relatorios) > div { min-width: 0; }
-.conteudo-principal :is(.cabecalho-eventos,.cabecalho-usuarios,.cabecalho-inscricoes,.cabecalho-participantes,.cabecalho-certificados,.cabecalho-relatorios) > div > p:last-child { margin-top: .4rem; max-width: 70ch; }
-.conteudo-principal :is(.sobretitulo-inscricoes,.sobretitulo-certificados,.sobretitulo-painel) { font-size: .7rem; font-weight: 750; letter-spacing: .1em; color: var(--ativo-texto); }
 
 /* Dashboard: cabeçalho, indicadores, listas e acessos. */
 .conteudo-principal .painel-perfil { gap: clamp(1.25rem, 2.4vw, 2rem); }
-.painel-perfil .cabecalho-painel-perfil {
-  position: relative; overflow: hidden; padding: clamp(1.3rem, 2.7vw, 2.1rem);
-  border: 1px solid var(--sige-border-soft); border-radius: 16px;
-  background: linear-gradient(115deg, var(--sige-surface-raised) 52%, color-mix(in srgb, var(--ativo-fundo) 72%, var(--sige-surface-raised)));
-  box-shadow: var(--sige-shadow-card);
-}
-.painel-perfil .cabecalho-painel-perfil::after { content: ''; position: absolute; right: -2rem; top: -3.5rem; width: 12rem; aspect-ratio: 1; border-radius: 50%; border: 1.25rem solid color-mix(in srgb, var(--ativo-borda) 6%, transparent); pointer-events: none; }
-.painel-perfil .cabecalho-painel-perfil > * { position: relative; z-index: 1; }
 .painel-perfil .dashboard-grade-geral { gap: 1rem; align-items: stretch; }
 .painel-perfil .dashboard-painel > header { padding: 1.15rem 1.25rem; }
 .painel-perfil .dashboard-painel h3 { font-size: 1rem; font-weight: 700; }
@@ -228,7 +206,6 @@
 .envoltorio-selecao-funcao .botao-selecionar-funcao { min-height: 44px; border-radius: 9px; }
 
 @media (max-width: 720px) {
-  .painel-perfil .cabecalho-painel-perfil::after { width: 7rem; right: -3rem; top: -3rem; }
   .modulo-eventos .filtros-eventos { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .modulo-eventos .filtros-eventos .campo-evento-busca { grid-column: 1 / -1; }
   .modulo-eventos .filtros-eventos > #limpar-filtros-eventos { width: 100%; justify-self: stretch; }

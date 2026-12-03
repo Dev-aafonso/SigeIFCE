@@ -152,6 +152,13 @@ test('aluno edita o perfil e solicita os links de e-mail e senha separadamente',
   const email = page.getByLabel('E-mail da conta', { exact: true });
   await expect(email).toHaveValue(student.email);
   await expect(email).not.toBeEditable();
+  await expect(page.getByText('Alterar e-mail da conta', { exact: true })).toBeHidden();
+
+  await name.fill('Conta QA atualizada');
+  await page.getByRole('button', { name: 'Salvar dados do perfil' }).click();
+  await expect(page.locator('#nome-usuario')).toHaveText('Conta QA atualizada');
+  await page.getByRole('link', { name: 'Alterar senha' }).click();
+  await expect(page).toHaveURL(/\/configuracoes\/seguranca$/);
   const password = page.getByLabel('Senha atual', { exact: true });
   await expect(password).toBeHidden();
   await page.getByText('Alterar e-mail da conta', { exact: true }).click();
@@ -160,14 +167,7 @@ test('aluno edita o perfil e solicita os links de e-mail e senha separadamente',
   await password.fill(currentPassword);
   await page.getByRole('button', { name: 'Enviar link para o novo e-mail' }).click();
   await expect(page.locator('#config-email-feedback')).toHaveText(emailMessage);
-  await expect(email).toHaveValue(student.email);
   await expect(password).toHaveValue('');
-
-  await name.fill('Conta QA atualizada');
-  await page.getByRole('button', { name: 'Salvar dados do perfil' }).click();
-  await expect(page.locator('#nome-usuario')).toHaveText('Conta QA atualizada');
-  await page.getByRole('link', { name: 'Alterar senha' }).click();
-  await expect(page).toHaveURL(/\/configuracoes\/seguranca$/);
   await page.getByRole('button', { name: 'Enviar link de confirmação' }).click();
   await expect(page.locator('#config-senha-feedback')).toContainText('Link solicitado');
 });

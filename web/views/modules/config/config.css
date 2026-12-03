@@ -22,26 +22,6 @@
   outline-offset: 3px;
 }
 
-.sige-config__header {
-  display: flex;
-  align-items: center;
-  gap: clamp(.8rem, 2vw, 1.35rem);
-  margin-block-end: clamp(1rem, 2.5vw, 1.7rem);
-  padding: clamp(1rem, 3vw, 1.75rem);
-  border: 1px solid var(--config-borda);
-  border-radius: 1.15rem;
-  background: linear-gradient(115deg, var(--ativo-fundo), var(--config-superficie) 70%);
-}
-
-.sige-config__header h2 {
-  margin: 0;
-  color: var(--texto-claro);
-  font-size: clamp(1.5rem, 2.8vw, 2.15rem);
-  line-height: 1.18;
-  letter-spacing: -.035em;
-}
-
-.sige-config__header p,
 .sige-config__section-head p {
   margin-top: .4rem;
   color: var(--texto-suave);
@@ -49,7 +29,7 @@
   line-height: 1.55;
 }
 
-.sige-config__emblema, .sige-config__avatar, .sige-config__dialog-icon {
+.sige-config__avatar, .sige-config__dialog-icon {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
@@ -60,7 +40,7 @@
   color: var(--ativo-texto);
   font-weight: 750;
 }
-.sige-config__emblema { border: 1px solid color-mix(in srgb, var(--ativo-borda) 25%, transparent); }
+.sige-config > .cabecalho-pagina { margin-block-end: clamp(1rem, 2.5vw, 1.7rem); }
 .sige-config__layout { display: grid; grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr); align-items: start; gap: 1.25rem; }
 .sige-config__content { min-width: 0; }
 .sige-config__nav, .sige-config__card {
@@ -158,7 +138,7 @@
 .sige-config__feedback:empty { display: none; }
 .sige-config__identity {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: .9rem;
   margin-block-end: 1.35rem;
   padding: .9rem 1rem;
@@ -166,6 +146,21 @@
   border-radius: .85rem;
   background: var(--config-superficie-suave);
 }
+.sige-config__identity > div { min-width: 0; }
+.sige-config__identity .sige-config__avatar {
+  inline-size: clamp(3.6rem, 8vw, 5.25rem);
+  block-size: clamp(3.6rem, 8vw, 5.25rem);
+  border-radius: 50%;
+  font-size: 1.1rem;
+}
+.sige-config__foto-acoes { margin-top: .65rem; }
+.sige-config__identity #config-foto-ajuda {
+  margin: .45rem 0 0;
+  color: var(--texto-suave);
+  font-size: .8rem;
+}
+.sige-config__identity #config-foto-feedback:not(:empty) { margin-top: .4rem; }
+.sige-config__identity #config-foto-feedback:empty { display: block; margin: 0; }
 .sige-config__identity strong { display: block; color: var(--texto-claro); line-height: 1.3; overflow-wrap: anywhere; }
 .sige-config__perfil-papel {
   display: inline-block;
