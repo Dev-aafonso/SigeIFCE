@@ -28,9 +28,16 @@
 - O catálogo público sem filtros passou a carregar a página, o total e as relações em um comando SQL. A regressão HTTP verificou que a resposta mantém os dados da consulta filtrada, esconde rascunhos e informa o total mesmo em uma página vazia.
 - O ensaio local alternou 32 leituras da consulta anterior e 32 da candidata em um banco com 60 eventos e 360 ações fictícias. A consulta passou de seis comandos para um. No segundo ensaio, o p95 no banco local passou de 7,69 ms para 4,46 ms.
 - Antes de publicar a candidata, o catálogo em produção mediu 1.223,5 ms de mediana e 2.229,4 ms de p95 em 15 chamadas após aquecimento. A rota `/health` mediu 327,2 ms de mediana e 473,0 ms de p95 no mesmo protocolo. A comparação após o deploy deve usar os mesmos endpoints e a mesma metodologia.
+- Após o deploy do PR #40 (merge `ae3c194`), o catálogo mediu 566,1 ms de mediana e 770,8 ms de p95. A rota `/health` mediu 296,4 ms de mediana e 483,0 ms de p95. As 15 chamadas após aquecimento tiveram HTTP 200 em cada rota. O resultado do catálogo ainda excede a meta inicial de 500 ms.
 - A auditoria axe-core 4.14.1 detectou violações em 29 de 36 avaliações. Após corrigir contraste, nomes acessíveis e foco da tabela de chamada, os 36 casos avaliados em desktop ficaram sem violações automatizadas. As avaliações cobriram telas públicas e os perfis aluno, professor, organizador e administrador nos dois temas. A validação manual com leitor de tela e a avaliação dos demais estados continuam pendentes. [Regras e referências do axe-core](https://www.deque.com/axe/core-documentation/api-documentation/)
 - A regressão passou em 50 testes de navegador, 26 de integração no PostgreSQL e 24 do frontend. As dependências de produção continuaram sem alertas no relatório do npm.
 - A suíte do Jest passou em 232 testes. A cobertura de linhas do backend subiu de 56,43% para 65,13%. Os novos cenários cobrem sessões, auditoria administrativa, fila de espera, relatórios e indicadores do painel.
+
+## Cobertura de linhas com a integração HTTP
+
+Os testes adicionais de exportação PDF e miniaturas elevaram o Jest a 236 testes aprovados e 69,14% de cobertura de linhas (1.414 de 2.045). O mesmo código da aplicação foi exercitado pelos 26 testes HTTP com PostgreSQL descartável.
+
+A coleta do servidor foi feita com `NODE_V8_COVERAGE` durante a integração. Os mapas de origem do TypeScript foram aplicados pelo c8. A união por arquivo e linha encontrou 349 linhas adicionais entre as 2.045 acompanhadas no Jest. A cobertura combinada foi de **86,21%** (1.763 de 2.045 linhas). A métrica publicada atualmente pela CI continua sendo a cobertura do Jest.
 
 ## Pendências do lançamento
 
