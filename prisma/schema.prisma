@@ -48,6 +48,13 @@ model User {
   passwordReset PasswordResetToken?
   emailChange EmailChangeToken?
   waitlistEntries WaitlistEntry[]
+  avatar UserAvatar?
+}
+
+model UserAvatar {
+  userId String @id
+  data Bytes
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model PasswordResetToken {

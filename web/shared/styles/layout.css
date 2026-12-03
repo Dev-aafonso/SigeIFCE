@@ -215,6 +215,10 @@
   font-weight: 700;
 }
 
+.avatar-conta { position: relative; overflow: hidden; }
+.avatar-conta img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.avatar-conta img[hidden] { display: none; }
+
 .info-perfil {
   display: flex;
   flex-direction: column;

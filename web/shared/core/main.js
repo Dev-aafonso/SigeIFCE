@@ -4,6 +4,7 @@ import { canAccessModule, getRoleLabel, normalizeRole } from "./access-control.m
 import { obterSessao } from "./session.mjs";
 import { aplicarAparencia } from "./preferences.mjs";
 import { inicializarSino } from "./notification-bell.mjs";
+import { acompanharFoto, carregarFotoDaSessao, exibirFoto } from "../account/profile-photo.mjs";
 
 document.addEventListener("DOMContentLoaded", () => {
   const menuNavegacao = document.querySelector(".menu-navegacao");
@@ -15,6 +16,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const conteudo = document.getElementById('area-conteudo');
   const cabecalho = document.querySelector('.cabecalho-topo');
   const sino = inicializarSino();
+  const fotoUsuario = document.getElementById('foto-usuario');
+  acompanharFoto(url => exibirFoto(fotoUsuario, url));
   // Native dialog commands with a progressive fallback for other browsers.
   if (!('commandForElement' in HTMLButtonElement.prototype)) {
     document.addEventListener('click', event => {
@@ -148,6 +151,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function mostrarSessao(usuario) {
     sino.setSession(usuario);
+    carregarFotoDaSessao(usuario?.id ?? usuario?.sub);
     const cargo = normalizeRole(usuario?.role);
     const menuCarregando = menuNavegacao?.hidden;
     for (const grupo of menuNavegacao?.querySelectorAll('.grupo-menu') ?? []) {

@@ -1,14 +1,13 @@
-import { carregarPerfil, salvarPerfil, solicitarTrocaEmail } from '../../../shared/account/account.js';
+import { carregarPerfil, salvarPerfil } from '../../../shared/account/account.js';
 import { getRoleLabel } from '../../../shared/core/access-control.mjs';
 import { busyHandler } from '../../../shared/core/button-busy.mjs';
+import { prepararFoto } from './config-avatar.mjs';
 
 const FIELDS = ['name', 'email', 'enrollmentNumber', 'course', 'campus'];
 
 export function prepararPerfil(root, signal) {
   const form = root.querySelector('#config-editar-perfil');
-  const changeEmail = root.querySelector('#config-troca-email');
-  const emailForm = root.querySelector('#config-solicitar-email');
-  const emailFeedback = root.querySelector('#config-email-feedback');
+  const setPhotoAccount = prepararFoto(root, signal);
   const roleLabel = root.querySelector('#config-perfil-papel');
   const identity = root.querySelector('#config-perfil-identidade');
   const name = root.querySelector('#config-perfil-nome');
@@ -26,11 +25,11 @@ export function prepararPerfil(root, signal) {
     avatar.textContent = name.textContent.split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('').toUpperCase();
     roleLabel.textContent = getRoleLabel(profile.role);
     identity.hidden = false;
+    setPhotoAccount(profile.id);
     root.querySelector('#config-campus').textContent = profile.campus || 'Não informado';
     root.querySelector('#config-curso').textContent = profile.course || 'Não informado';
     root.querySelector('#config-matricula').textContent = profile.enrollmentNumber || 'Não informado';
     form.hidden = false;
-    changeEmail.hidden = false;
     loaded = true;
   }
 
@@ -70,22 +69,6 @@ export function prepararPerfil(root, signal) {
       if (!signal.aborted) feedback.textContent = error.message || 'Não foi possível salvar seus dados.';
     } finally {
       for (const input of fieldset) input.readOnly = false;
-    }
-  }));
-  emailForm.addEventListener('submit', busyHandler(async () => {
-    const { newEmail, currentPassword } = emailForm.elements;
-    delete emailFeedback.dataset.state;
-    emailFeedback.textContent = 'Solicitando o link…';
-    try {
-      const result = await solicitarTrocaEmail({ newEmail: newEmail.value.trim(), currentPassword: currentPassword.value });
-      emailFeedback.textContent = result.message;
-    } catch (error) {
-      emailFeedback.dataset.state = 'error';
-      emailFeedback.textContent = error.status === 503
-        ? 'O envio do link está temporariamente indisponível.'
-        : error.message || 'Não foi possível solicitar a alteração.';
-    } finally {
-      currentPassword.value = '';
     }
   }));
   return { load };

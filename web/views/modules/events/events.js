@@ -412,7 +412,7 @@ import { placeholderForFile, safeCoverUrl, showProgressiveCover } from "../../..
       card.append(controls);
     } else if (allowRegistration && action.status === "ATIVA" && (!action.startDate || new Date(action.startDate).getTime() > Date.now())) {
       const controls = document.createElement("div");
-      controls.className = "acoes-acao-evento";
+      controls.className = "acoes-acao-evento acoes-acao-evento--inscricao";
       const actionId = String(action.id);
       const availability = actionAvailability(action);
       if (registeredActionIds.has(actionId)) {

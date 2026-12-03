@@ -271,6 +271,7 @@ export type UserWhereInput = {
   passwordReset?: Prisma.XOR<Prisma.PasswordResetTokenNullableScalarRelationFilter, Prisma.PasswordResetTokenWhereInput> | null
   emailChange?: Prisma.XOR<Prisma.EmailChangeTokenNullableScalarRelationFilter, Prisma.EmailChangeTokenWhereInput> | null
   waitlistEntries?: Prisma.WaitlistEntryListRelationFilter
+  avatar?: Prisma.XOR<Prisma.UserAvatarNullableScalarRelationFilter, Prisma.UserAvatarWhereInput> | null
 }
 
 export type UserOrderByWithRelationInput = {
@@ -292,6 +293,7 @@ export type UserOrderByWithRelationInput = {
   passwordReset?: Prisma.PasswordResetTokenOrderByWithRelationInput
   emailChange?: Prisma.EmailChangeTokenOrderByWithRelationInput
   waitlistEntries?: Prisma.WaitlistEntryOrderByRelationAggregateInput
+  avatar?: Prisma.UserAvatarOrderByWithRelationInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -316,6 +318,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   passwordReset?: Prisma.XOR<Prisma.PasswordResetTokenNullableScalarRelationFilter, Prisma.PasswordResetTokenWhereInput> | null
   emailChange?: Prisma.XOR<Prisma.EmailChangeTokenNullableScalarRelationFilter, Prisma.EmailChangeTokenWhereInput> | null
   waitlistEntries?: Prisma.WaitlistEntryListRelationFilter
+  avatar?: Prisma.XOR<Prisma.UserAvatarNullableScalarRelationFilter, Prisma.UserAvatarWhereInput> | null
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -373,6 +376,7 @@ export type UserCreateInput = {
   passwordReset?: Prisma.PasswordResetTokenCreateNestedOneWithoutUserInput
   emailChange?: Prisma.EmailChangeTokenCreateNestedOneWithoutUserInput
   waitlistEntries?: Prisma.WaitlistEntryCreateNestedManyWithoutUserInput
+  avatar?: Prisma.UserAvatarCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -394,6 +398,7 @@ export type UserUncheckedCreateInput = {
   passwordReset?: Prisma.PasswordResetTokenUncheckedCreateNestedOneWithoutUserInput
   emailChange?: Prisma.EmailChangeTokenUncheckedCreateNestedOneWithoutUserInput
   waitlistEntries?: Prisma.WaitlistEntryUncheckedCreateNestedManyWithoutUserInput
+  avatar?: Prisma.UserAvatarUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -415,6 +420,7 @@ export type UserUpdateInput = {
   passwordReset?: Prisma.PasswordResetTokenUpdateOneWithoutUserNestedInput
   emailChange?: Prisma.EmailChangeTokenUpdateOneWithoutUserNestedInput
   waitlistEntries?: Prisma.WaitlistEntryUpdateManyWithoutUserNestedInput
+  avatar?: Prisma.UserAvatarUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -436,6 +442,7 @@ export type UserUncheckedUpdateInput = {
   passwordReset?: Prisma.PasswordResetTokenUncheckedUpdateOneWithoutUserNestedInput
   emailChange?: Prisma.EmailChangeTokenUncheckedUpdateOneWithoutUserNestedInput
   waitlistEntries?: Prisma.WaitlistEntryUncheckedUpdateManyWithoutUserNestedInput
+  avatar?: Prisma.UserAvatarUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -563,6 +570,20 @@ export type NullableStringFieldUpdateOperationsInput = {
   set?: string | null
 }
 
+export type UserCreateNestedOneWithoutAvatarInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAvatarInput, Prisma.UserUncheckedCreateWithoutAvatarInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAvatarInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutAvatarNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAvatarInput, Prisma.UserUncheckedCreateWithoutAvatarInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAvatarInput
+  upsert?: Prisma.UserUpsertWithoutAvatarInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAvatarInput, Prisma.UserUpdateWithoutAvatarInput>, Prisma.UserUncheckedUpdateWithoutAvatarInput>
+}
+
 export type UserCreateNestedOneWithoutPasswordResetInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutPasswordResetInput, Prisma.UserUncheckedCreateWithoutPasswordResetInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutPasswordResetInput
@@ -661,6 +682,106 @@ export type UserUpdateOneRequiredWithoutNotificationReadsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutNotificationReadsInput, Prisma.UserUpdateWithoutNotificationReadsInput>, Prisma.UserUncheckedUpdateWithoutNotificationReadsInput>
 }
 
+export type UserCreateWithoutAvatarInput = {
+  id?: string
+  name?: string
+  email: string
+  password: string
+  role?: $Enums.UserRole
+  sessionVersion?: number
+  isActive?: boolean
+  lastAccessAt?: Date | string | null
+  enrollmentNumber?: string | null
+  course?: string | null
+  campus?: string | null
+  events?: Prisma.EventCreateNestedManyWithoutOrganizerInput
+  registrations?: Prisma.RegistrationCreateNestedManyWithoutUserInput
+  certificates?: Prisma.CertificateCreateNestedManyWithoutUserInput
+  notificationReads?: Prisma.NotificationReadCreateNestedManyWithoutUserInput
+  passwordReset?: Prisma.PasswordResetTokenCreateNestedOneWithoutUserInput
+  emailChange?: Prisma.EmailChangeTokenCreateNestedOneWithoutUserInput
+  waitlistEntries?: Prisma.WaitlistEntryCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutAvatarInput = {
+  id?: string
+  name?: string
+  email: string
+  password: string
+  role?: $Enums.UserRole
+  sessionVersion?: number
+  isActive?: boolean
+  lastAccessAt?: Date | string | null
+  enrollmentNumber?: string | null
+  course?: string | null
+  campus?: string | null
+  events?: Prisma.EventUncheckedCreateNestedManyWithoutOrganizerInput
+  registrations?: Prisma.RegistrationUncheckedCreateNestedManyWithoutUserInput
+  certificates?: Prisma.CertificateUncheckedCreateNestedManyWithoutUserInput
+  notificationReads?: Prisma.NotificationReadUncheckedCreateNestedManyWithoutUserInput
+  passwordReset?: Prisma.PasswordResetTokenUncheckedCreateNestedOneWithoutUserInput
+  emailChange?: Prisma.EmailChangeTokenUncheckedCreateNestedOneWithoutUserInput
+  waitlistEntries?: Prisma.WaitlistEntryUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutAvatarInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutAvatarInput, Prisma.UserUncheckedCreateWithoutAvatarInput>
+}
+
+export type UserUpsertWithoutAvatarInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutAvatarInput, Prisma.UserUncheckedUpdateWithoutAvatarInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutAvatarInput, Prisma.UserUncheckedCreateWithoutAvatarInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutAvatarInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutAvatarInput, Prisma.UserUncheckedUpdateWithoutAvatarInput>
+}
+
+export type UserUpdateWithoutAvatarInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastAccessAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  enrollmentNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  course?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  events?: Prisma.EventUpdateManyWithoutOrganizerNestedInput
+  registrations?: Prisma.RegistrationUpdateManyWithoutUserNestedInput
+  certificates?: Prisma.CertificateUpdateManyWithoutUserNestedInput
+  notificationReads?: Prisma.NotificationReadUpdateManyWithoutUserNestedInput
+  passwordReset?: Prisma.PasswordResetTokenUpdateOneWithoutUserNestedInput
+  emailChange?: Prisma.EmailChangeTokenUpdateOneWithoutUserNestedInput
+  waitlistEntries?: Prisma.WaitlistEntryUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutAvatarInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastAccessAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  enrollmentNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  course?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  campus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  events?: Prisma.EventUncheckedUpdateManyWithoutOrganizerNestedInput
+  registrations?: Prisma.RegistrationUncheckedUpdateManyWithoutUserNestedInput
+  certificates?: Prisma.CertificateUncheckedUpdateManyWithoutUserNestedInput
+  notificationReads?: Prisma.NotificationReadUncheckedUpdateManyWithoutUserNestedInput
+  passwordReset?: Prisma.PasswordResetTokenUncheckedUpdateOneWithoutUserNestedInput
+  emailChange?: Prisma.EmailChangeTokenUncheckedUpdateOneWithoutUserNestedInput
+  waitlistEntries?: Prisma.WaitlistEntryUncheckedUpdateManyWithoutUserNestedInput
+}
+
 export type UserCreateWithoutPasswordResetInput = {
   id?: string
   name?: string
@@ -679,6 +800,7 @@ export type UserCreateWithoutPasswordResetInput = {
   notificationReads?: Prisma.NotificationReadCreateNestedManyWithoutUserInput
   emailChange?: Prisma.EmailChangeTokenCreateNestedOneWithoutUserInput
   waitlistEntries?: Prisma.WaitlistEntryCreateNestedManyWithoutUserInput
+  avatar?: Prisma.UserAvatarCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPasswordResetInput = {
@@ -699,6 +821,7 @@ export type UserUncheckedCreateWithoutPasswordResetInput = {
   notificationReads?: Prisma.NotificationReadUncheckedCreateNestedManyWithoutUserInput
   emailChange?: Prisma.EmailChangeTokenUncheckedCreateNestedOneWithoutUserInput
   waitlistEntries?: Prisma.WaitlistEntryUncheckedCreateNestedManyWithoutUserInput
+  avatar?: Prisma.UserAvatarUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPasswordResetInput = {
@@ -735,6 +858,7 @@ export type UserUpdateWithoutPasswordResetInput = {
   notificationReads?: Prisma.NotificationReadUpdateManyWithoutUserNestedInput
   emailChange?: Prisma.EmailChangeTokenUpdateOneWithoutUserNestedInput
   waitlistEntries?: Prisma.WaitlistEntryUpdateManyWithoutUserNestedInput
+  avatar?: Prisma.UserAvatarUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPasswordResetInput = {
@@ -755,6 +879,7 @@ export type UserUncheckedUpdateWithoutPasswordResetInput = {
   notificationReads?: Prisma.NotificationReadUncheckedUpdateManyWithoutUserNestedInput
   emailChange?: Prisma.EmailChangeTokenUncheckedUpdateOneWithoutUserNestedInput
   waitlistEntries?: Prisma.WaitlistEntryUncheckedUpdateManyWithoutUserNestedInput
+  avatar?: Prisma.UserAvatarUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutEmailChangeInput = {
@@ -775,6 +900,7 @@ export type UserCreateWithoutEmailChangeInput = {
   notificationReads?: Prisma.NotificationReadCreateNestedManyWithoutUserInput
   passwordReset?: Prisma.PasswordResetTokenCreateNestedOneWithoutUserInput
   waitlistEntries?: Prisma.WaitlistEntryCreateNestedManyWithoutUserInput
+  avatar?: Prisma.UserAvatarCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutEmailChangeInput = {
@@ -795,6 +921,7 @@ export type UserUncheckedCreateWithoutEmailChangeInput = {
   notificationReads?: Prisma.NotificationReadUncheckedCreateNestedManyWithoutUserInput
   passwordReset?: Prisma.PasswordResetTokenUncheckedCreateNestedOneWithoutUserInput
   waitlistEntries?: Prisma.WaitlistEntryUncheckedCreateNestedManyWithoutUserInput
+  avatar?: Prisma.UserAvatarUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutEmailChangeInput = {
@@ -831,6 +958,7 @@ export type UserUpdateWithoutEmailChangeInput = {
   notificationReads?: Prisma.NotificationReadUpdateManyWithoutUserNestedInput
   passwordReset?: Prisma.PasswordResetTokenUpdateOneWithoutUserNestedInput
   waitlistEntries?: Prisma.WaitlistEntryUpdateManyWithoutUserNestedInput
+  avatar?: Prisma.UserAvatarUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutEmailChangeInput = {
@@ -851,6 +979,7 @@ export type UserUncheckedUpdateWithoutEmailChangeInput = {
   notificationReads?: Prisma.NotificationReadUncheckedUpdateManyWithoutUserNestedInput
   passwordReset?: Prisma.PasswordResetTokenUncheckedUpdateOneWithoutUserNestedInput
   waitlistEntries?: Prisma.WaitlistEntryUncheckedUpdateManyWithoutUserNestedInput
+  avatar?: Prisma.UserAvatarUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutEventsInput = {
@@ -871,6 +1000,7 @@ export type UserCreateWithoutEventsInput = {
   passwordReset?: Prisma.PasswordResetTokenCreateNestedOneWithoutUserInput
   emailChange?: Prisma.EmailChangeTokenCreateNestedOneWithoutUserInput
   waitlistEntries?: Prisma.WaitlistEntryCreateNestedManyWithoutUserInput
+  avatar?: Prisma.UserAvatarCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutEventsInput = {
@@ -891,6 +1021,7 @@ export type UserUncheckedCreateWithoutEventsInput = {
   passwordReset?: Prisma.PasswordResetTokenUncheckedCreateNestedOneWithoutUserInput
   emailChange?: Prisma.EmailChangeTokenUncheckedCreateNestedOneWithoutUserInput
   waitlistEntries?: Prisma.WaitlistEntryUncheckedCreateNestedManyWithoutUserInput
+  avatar?: Prisma.UserAvatarUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutEventsInput = {
@@ -927,6 +1058,7 @@ export type UserUpdateWithoutEventsInput = {
   passwordReset?: Prisma.PasswordResetTokenUpdateOneWithoutUserNestedInput
   emailChange?: Prisma.EmailChangeTokenUpdateOneWithoutUserNestedInput
   waitlistEntries?: Prisma.WaitlistEntryUpdateManyWithoutUserNestedInput
+  avatar?: Prisma.UserAvatarUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutEventsInput = {
@@ -947,6 +1079,7 @@ export type UserUncheckedUpdateWithoutEventsInput = {
   passwordReset?: Prisma.PasswordResetTokenUncheckedUpdateOneWithoutUserNestedInput
   emailChange?: Prisma.EmailChangeTokenUncheckedUpdateOneWithoutUserNestedInput
   waitlistEntries?: Prisma.WaitlistEntryUncheckedUpdateManyWithoutUserNestedInput
+  avatar?: Prisma.UserAvatarUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutRegistrationsInput = {
@@ -967,6 +1100,7 @@ export type UserCreateWithoutRegistrationsInput = {
   passwordReset?: Prisma.PasswordResetTokenCreateNestedOneWithoutUserInput
   emailChange?: Prisma.EmailChangeTokenCreateNestedOneWithoutUserInput
   waitlistEntries?: Prisma.WaitlistEntryCreateNestedManyWithoutUserInput
+  avatar?: Prisma.UserAvatarCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutRegistrationsInput = {
@@ -987,6 +1121,7 @@ export type UserUncheckedCreateWithoutRegistrationsInput = {
   passwordReset?: Prisma.PasswordResetTokenUncheckedCreateNestedOneWithoutUserInput
   emailChange?: Prisma.EmailChangeTokenUncheckedCreateNestedOneWithoutUserInput
   waitlistEntries?: Prisma.WaitlistEntryUncheckedCreateNestedManyWithoutUserInput
+  avatar?: Prisma.UserAvatarUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutRegistrationsInput = {
@@ -1023,6 +1158,7 @@ export type UserUpdateWithoutRegistrationsInput = {
   passwordReset?: Prisma.PasswordResetTokenUpdateOneWithoutUserNestedInput
   emailChange?: Prisma.EmailChangeTokenUpdateOneWithoutUserNestedInput
   waitlistEntries?: Prisma.WaitlistEntryUpdateManyWithoutUserNestedInput
+  avatar?: Prisma.UserAvatarUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRegistrationsInput = {
@@ -1043,6 +1179,7 @@ export type UserUncheckedUpdateWithoutRegistrationsInput = {
   passwordReset?: Prisma.PasswordResetTokenUncheckedUpdateOneWithoutUserNestedInput
   emailChange?: Prisma.EmailChangeTokenUncheckedUpdateOneWithoutUserNestedInput
   waitlistEntries?: Prisma.WaitlistEntryUncheckedUpdateManyWithoutUserNestedInput
+  avatar?: Prisma.UserAvatarUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutWaitlistEntriesInput = {
@@ -1063,6 +1200,7 @@ export type UserCreateWithoutWaitlistEntriesInput = {
   notificationReads?: Prisma.NotificationReadCreateNestedManyWithoutUserInput
   passwordReset?: Prisma.PasswordResetTokenCreateNestedOneWithoutUserInput
   emailChange?: Prisma.EmailChangeTokenCreateNestedOneWithoutUserInput
+  avatar?: Prisma.UserAvatarCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutWaitlistEntriesInput = {
@@ -1083,6 +1221,7 @@ export type UserUncheckedCreateWithoutWaitlistEntriesInput = {
   notificationReads?: Prisma.NotificationReadUncheckedCreateNestedManyWithoutUserInput
   passwordReset?: Prisma.PasswordResetTokenUncheckedCreateNestedOneWithoutUserInput
   emailChange?: Prisma.EmailChangeTokenUncheckedCreateNestedOneWithoutUserInput
+  avatar?: Prisma.UserAvatarUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutWaitlistEntriesInput = {
@@ -1119,6 +1258,7 @@ export type UserUpdateWithoutWaitlistEntriesInput = {
   notificationReads?: Prisma.NotificationReadUpdateManyWithoutUserNestedInput
   passwordReset?: Prisma.PasswordResetTokenUpdateOneWithoutUserNestedInput
   emailChange?: Prisma.EmailChangeTokenUpdateOneWithoutUserNestedInput
+  avatar?: Prisma.UserAvatarUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutWaitlistEntriesInput = {
@@ -1139,6 +1279,7 @@ export type UserUncheckedUpdateWithoutWaitlistEntriesInput = {
   notificationReads?: Prisma.NotificationReadUncheckedUpdateManyWithoutUserNestedInput
   passwordReset?: Prisma.PasswordResetTokenUncheckedUpdateOneWithoutUserNestedInput
   emailChange?: Prisma.EmailChangeTokenUncheckedUpdateOneWithoutUserNestedInput
+  avatar?: Prisma.UserAvatarUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCertificatesInput = {
@@ -1159,6 +1300,7 @@ export type UserCreateWithoutCertificatesInput = {
   passwordReset?: Prisma.PasswordResetTokenCreateNestedOneWithoutUserInput
   emailChange?: Prisma.EmailChangeTokenCreateNestedOneWithoutUserInput
   waitlistEntries?: Prisma.WaitlistEntryCreateNestedManyWithoutUserInput
+  avatar?: Prisma.UserAvatarCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCertificatesInput = {
@@ -1179,6 +1321,7 @@ export type UserUncheckedCreateWithoutCertificatesInput = {
   passwordReset?: Prisma.PasswordResetTokenUncheckedCreateNestedOneWithoutUserInput
   emailChange?: Prisma.EmailChangeTokenUncheckedCreateNestedOneWithoutUserInput
   waitlistEntries?: Prisma.WaitlistEntryUncheckedCreateNestedManyWithoutUserInput
+  avatar?: Prisma.UserAvatarUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCertificatesInput = {
@@ -1215,6 +1358,7 @@ export type UserUpdateWithoutCertificatesInput = {
   passwordReset?: Prisma.PasswordResetTokenUpdateOneWithoutUserNestedInput
   emailChange?: Prisma.EmailChangeTokenUpdateOneWithoutUserNestedInput
   waitlistEntries?: Prisma.WaitlistEntryUpdateManyWithoutUserNestedInput
+  avatar?: Prisma.UserAvatarUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCertificatesInput = {
@@ -1235,6 +1379,7 @@ export type UserUncheckedUpdateWithoutCertificatesInput = {
   passwordReset?: Prisma.PasswordResetTokenUncheckedUpdateOneWithoutUserNestedInput
   emailChange?: Prisma.EmailChangeTokenUncheckedUpdateOneWithoutUserNestedInput
   waitlistEntries?: Prisma.WaitlistEntryUncheckedUpdateManyWithoutUserNestedInput
+  avatar?: Prisma.UserAvatarUncheckedUpdateOneWithoutUserNestedInput
 }
 
 export type UserCreateWithoutNotificationReadsInput = {
@@ -1255,6 +1400,7 @@ export type UserCreateWithoutNotificationReadsInput = {
   passwordReset?: Prisma.PasswordResetTokenCreateNestedOneWithoutUserInput
   emailChange?: Prisma.EmailChangeTokenCreateNestedOneWithoutUserInput
   waitlistEntries?: Prisma.WaitlistEntryCreateNestedManyWithoutUserInput
+  avatar?: Prisma.UserAvatarCreateNestedOneWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutNotificationReadsInput = {
@@ -1275,6 +1421,7 @@ export type UserUncheckedCreateWithoutNotificationReadsInput = {
   passwordReset?: Prisma.PasswordResetTokenUncheckedCreateNestedOneWithoutUserInput
   emailChange?: Prisma.EmailChangeTokenUncheckedCreateNestedOneWithoutUserInput
   waitlistEntries?: Prisma.WaitlistEntryUncheckedCreateNestedManyWithoutUserInput
+  avatar?: Prisma.UserAvatarUncheckedCreateNestedOneWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutNotificationReadsInput = {
@@ -1311,6 +1458,7 @@ export type UserUpdateWithoutNotificationReadsInput = {
   passwordReset?: Prisma.PasswordResetTokenUpdateOneWithoutUserNestedInput
   emailChange?: Prisma.EmailChangeTokenUpdateOneWithoutUserNestedInput
   waitlistEntries?: Prisma.WaitlistEntryUpdateManyWithoutUserNestedInput
+  avatar?: Prisma.UserAvatarUpdateOneWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationReadsInput = {
@@ -1331,6 +1479,7 @@ export type UserUncheckedUpdateWithoutNotificationReadsInput = {
   passwordReset?: Prisma.PasswordResetTokenUncheckedUpdateOneWithoutUserNestedInput
   emailChange?: Prisma.EmailChangeTokenUncheckedUpdateOneWithoutUserNestedInput
   waitlistEntries?: Prisma.WaitlistEntryUncheckedUpdateManyWithoutUserNestedInput
+  avatar?: Prisma.UserAvatarUncheckedUpdateOneWithoutUserNestedInput
 }
 
 
@@ -1419,6 +1568,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   passwordReset?: boolean | Prisma.User$passwordResetArgs<ExtArgs>
   emailChange?: boolean | Prisma.User$emailChangeArgs<ExtArgs>
   waitlistEntries?: boolean | Prisma.User$waitlistEntriesArgs<ExtArgs>
+  avatar?: boolean | Prisma.User$avatarArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1473,6 +1623,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   passwordReset?: boolean | Prisma.User$passwordResetArgs<ExtArgs>
   emailChange?: boolean | Prisma.User$emailChangeArgs<ExtArgs>
   waitlistEntries?: boolean | Prisma.User$waitlistEntriesArgs<ExtArgs>
+  avatar?: boolean | Prisma.User$avatarArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1488,6 +1639,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     passwordReset: Prisma.$PasswordResetTokenPayload<ExtArgs> | null
     emailChange: Prisma.$EmailChangeTokenPayload<ExtArgs> | null
     waitlistEntries: Prisma.$WaitlistEntryPayload<ExtArgs>[]
+    avatar: Prisma.$UserAvatarPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1902,6 +2054,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   passwordReset<T extends Prisma.User$passwordResetArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$passwordResetArgs<ExtArgs>>): Prisma.Prisma__PasswordResetTokenClient<runtime.Types.Result.GetResult<Prisma.$PasswordResetTokenPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   emailChange<T extends Prisma.User$emailChangeArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$emailChangeArgs<ExtArgs>>): Prisma.Prisma__EmailChangeTokenClient<runtime.Types.Result.GetResult<Prisma.$EmailChangeTokenPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   waitlistEntries<T extends Prisma.User$waitlistEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$waitlistEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WaitlistEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  avatar<T extends Prisma.User$avatarArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$avatarArgs<ExtArgs>>): Prisma.Prisma__UserAvatarClient<runtime.Types.Result.GetResult<Prisma.$UserAvatarPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2490,6 +2643,25 @@ export type User$waitlistEntriesArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.WaitlistEntryScalarFieldEnum | Prisma.WaitlistEntryScalarFieldEnum[]
+}
+
+/**
+ * User.avatar
+ */
+export type User$avatarArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UserAvatar
+   */
+  select?: Prisma.UserAvatarSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UserAvatar
+   */
+  omit?: Prisma.UserAvatarOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserAvatarInclude<ExtArgs> | null
+  where?: Prisma.UserAvatarWhereInput
 }
 
 /**

@@ -36,6 +36,7 @@
     <link rel="stylesheet" href="/web/shared/styles/modules.css">
     <link rel="stylesheet" href="/web/shared/account/account.css">
     <link rel="stylesheet" href="/web/shared/styles/ui-refresh.css">
+    <link rel="stylesheet" href="/web/shared/styles/page-header.css">
 
     <script src="/web/vendor/htmx.min.js" defer></script>
     <script src="/web/shared/account/auth-intro.mjs" type="module"></script>
@@ -170,7 +171,7 @@
 
                 <div class="rodape-barra-lateral">
                     <a href="/configuracoes/perfil" class="botao-perfil-usuario" id="abrir-perfil-usuario" aria-describedby="descricao-atalho-perfil">
-                        <span class="avatar-perfil" id="avatar-usuario" aria-hidden="true">·</span>
+                        <span class="avatar-perfil avatar-conta" aria-hidden="true"><span id="avatar-usuario">·</span><img id="foto-usuario" alt="" hidden></span>
                         <span class="info-perfil">
                             <span class="nome-perfil" id="nome-usuario" dir="auto">Minha conta</span>
                             <span class="cargo-perfil" id="cargo-usuario"></span>

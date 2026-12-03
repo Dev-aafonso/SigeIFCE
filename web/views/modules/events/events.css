@@ -14,7 +14,6 @@ body:has(.modulo-eventos) {
   padding-bottom: var(--espacamento-lg);
 }
 
-.cabecalho-eventos,
 .titulo-secao-eventos {
   display: flex;
   align-items: center;
@@ -22,17 +21,6 @@ body:has(.modulo-eventos) {
   gap: var(--espacamento-md);
 }
 
-.cabecalho-eventos .botao-evento {
-  flex: 0 0 auto;
-}
-
-.cabecalho-eventos h2 {
-  color: var(--texto-claro);
-  font-size: var(--texto-xl);
-  letter-spacing: -0.035em;
-}
-
-.cabecalho-eventos p,
 .titulo-secao-eventos p {
   margin-top: var(--espacamento-xs);
   color: var(--texto-suave);
@@ -1377,11 +1365,6 @@ dialog.dialog-detalhes-evento[open]::backdrop {
 }
 
 @media (max-width: 620px) {
-  .cabecalho-eventos {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
   .filtros-eventos {
     grid-template-columns: 1fr;
   }
@@ -1514,10 +1497,51 @@ dialog.dialog-detalhes-evento[open]::backdrop {
 
 /* Lista de eventos: proporções e hierarquia da referência. */
 .modulo-eventos.module-wrapper { width: min(100%, 77rem); max-width: 77rem; margin-inline: auto; padding: 0 0 1.5rem; border: 0; border-radius: 0; background: transparent; box-shadow: none; gap: 1.4rem; }
-.cabecalho-eventos { align-items: flex-start; }
-.cabecalho-eventos h2 { font-size: 1.5rem; line-height: 1.25; letter-spacing: 0; }
-.cabecalho-eventos p { font-size: .875rem; margin-top: .5rem; }
-.cabecalho-eventos .botao-evento { min-height: 2.4rem; height: auto; padding: .55rem 1rem; font-size: .875rem; box-shadow: none; }
+.modulo-eventos .cabecalho-pagina .botao-evento { min-height: 44px; height: auto; padding: .55rem 1rem; font-size: .875rem; box-shadow: none; }
+
+.item-acao-evento .acoes-acao-evento--inscricao .botao-evento {
+  flex: 0 1 auto;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  height: auto;
+  gap: .65rem;
+  padding: .7rem 1rem;
+  border-radius: .7rem;
+  text-wrap: balance;
+}
+
+.acoes-acao-evento--inscricao .botao-evento[data-event-action="register-action"]:not(:disabled) {
+  border-color: #159447;
+  background: linear-gradient(105deg, #08763c, #096036);
+  color: #fff;
+  box-shadow: 0 3px 8px rgb(8 118 60 / .18);
+}
+
+.acoes-acao-evento--inscricao .botao-evento[data-event-action="register-action"]:not(:disabled)::after {
+  content: '';
+  flex: 0 0 auto;
+  width: .45rem;
+  height: .45rem;
+  border-inline-end: 2px solid currentColor;
+  border-block-start: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.acoes-acao-evento--inscricao .botao-evento[data-event-action="register-action"]:not(:disabled):hover {
+  background: #095b34;
+}
+
+.acoes-acao-evento--inscricao .botao-evento[data-event-action="join-waitlist"]:not(:disabled) {
+  background: var(--ativo-fundo);
+  border-color: var(--ativo-borda);
+  color: var(--ativo-texto);
+}
+
+@media (max-width: 620px) {
+  .item-acao-evento .acoes-acao-evento--inscricao .botao-evento { flex-basis: 100%; width: 100%; }
+}
 .secao-lista-eventos { gap: 1rem; }
 .filtros-eventos { padding: .9rem 1.15rem; gap: .65rem; border-radius: 9px; grid-template-columns: minmax(10rem,1fr) auto auto auto auto auto; }
 .filtros-eventos .campo-evento-busca input, .campo-filtro-evento select { height: 2.2rem; min-height: 2.2rem; font-size: .8rem; }

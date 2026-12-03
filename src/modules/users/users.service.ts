@@ -6,7 +6,10 @@ import {
 } from '@nestjs/common';
 import { UserRole } from '../../generated/prisma/client';
 import { PrismaService } from '../../database/prisma.service';
+import { jpegDimensions } from '../../common/jpeg-dimensions';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+
+export const MAX_AVATAR_BYTES = 128 * 1024;
 
 @Injectable()
 export class UsersService {
@@ -94,6 +97,26 @@ export class UsersService {
 
       throw error;
     }
+  }
+
+  async findMyAvatar(userId: string) {
+    const avatar = await this.prisma.userAvatar.findUnique({ where: { userId }, select: { data: true } });
+    return avatar?.data;
+  }
+
+  async saveMyAvatar(userId: string, file?: { buffer: Buffer; mimetype: string }) {
+    const bytes = file?.buffer;
+    const dimensions = bytes && bytes.length <= MAX_AVATAR_BYTES && jpegDimensions(bytes);
+    if (file?.mimetype !== 'image/jpeg' || !bytes || !dimensions ||
+        dimensions.width !== 256 || dimensions.height !== 256) {
+      throw new BadRequestException('Selecione uma imagem válida na opção de foto do perfil.');
+    }
+    const data = Uint8Array.from(bytes);
+    await this.prisma.userAvatar.upsert({ where: { userId }, create: { userId, data }, update: { data } });
+  }
+
+  async removeMyAvatar(userId: string) {
+    await this.prisma.userAvatar.deleteMany({ where: { userId } });
   }
 
   async updateRole(id: string, role: UserRole) {
