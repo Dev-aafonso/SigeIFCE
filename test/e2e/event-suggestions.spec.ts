@@ -261,6 +261,7 @@ test('gera uma miniatura na seleção, no arraste e na importação de capa por 
 
 test('participantes seleciona o evento correto quando há nomes repetidos', async ({ page }) => {
   await page.goto('/#/participants');
+  await expect(page.locator('.modulo-participantes')).toHaveAttribute('data-initialized', 'true');
   await page.getByTestId('attendance-event-id').fill('Feira');
   const suggestions = page.locator('#eventos-participantes');
   await expect(suggestions.locator('button')).toHaveCount(2);
