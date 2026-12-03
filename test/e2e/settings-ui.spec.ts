@@ -108,6 +108,7 @@ test('Configurações aplica preferências, mostra vínculo e confirma ações s
 });
 
 test('aluno edita o perfil e solicita os links de e-mail e senha separadamente', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   const student = { ...profile, role: 'ALUNO' };
   const newEmail = 'novo@example.test';
   const currentPassword = 'senha-original-de-teste';
@@ -135,6 +136,7 @@ test('aluno edita o perfil e solicita os links de e-mail e senha separadamente',
   await page.goto('/configuracoes/perfil');
   const signout = page.getByRole('button', { name: 'Sair da conta' });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.locator('#area-conteudo').evaluate(area => { area.scrollTop = area.scrollHeight; });
   await signout.click();
   const dialog = page.getByRole('dialog', { name: 'Sair da conta?' });
   await expect(dialog).toHaveCSS('animation-name', 'sige-dialog-aparecer');
