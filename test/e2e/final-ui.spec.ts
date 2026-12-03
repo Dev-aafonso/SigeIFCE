@@ -200,7 +200,7 @@ test.describe('celular deitado', () => {
     await menu.tap();
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
     await menu.tap();
-    await page.getByRole('link', { name: 'Abrir perfil do usuário' }).tap();
+    await page.getByRole('link', { name: `${student.name} Aluno` }).tap();
     await expect(page).toHaveURL(/\/configuracoes\/perfil$/);
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByLabel('Nome completo')).toHaveValue(student.name);

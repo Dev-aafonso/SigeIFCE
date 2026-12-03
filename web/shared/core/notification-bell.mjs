@@ -12,6 +12,8 @@ export function inicializarSino() {
   const panel = document.getElementById('popover-notificacoes');
   const title = panel.querySelector('h2');
   const badge = document.getElementById('notificacoes-contador');
+  const badgeCount = document.getElementById('notificacoes-quantidade');
+  const badgeLabel = document.getElementById('notificacoes-leitura');
   const controls = panel.querySelector('#notificacoes-controles');
   const filter = panel.querySelector('#notificacoes-nao-lidas');
   const markAll = panel.querySelector('#notificacoes-marcar-todas');
@@ -29,9 +31,8 @@ export function inicializarSino() {
 
   function setBadge(unread) {
     badge.hidden = !unread;
-    badge.textContent = unread || '';
-    const description = unread === 1 ? '1 não lida' : `${unread} não lidas`;
-    button.setAttribute('aria-label', unread ? `Notificações (${description})` : 'Notificações');
+    badgeCount.textContent = unread || '';
+    badgeLabel.textContent = unread === 1 ? ' não lida' : ' não lidas';
   }
 
   function render() {

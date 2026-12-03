@@ -51,8 +51,8 @@ for (const [theme, label] of [['light', 'claro'], ['dark', 'escuro']] as const) 
     await page.goto('/eventos');
 
     await expect(page.locator('html')).toHaveAttribute('theme', theme);
-    const card = page.getByRole('link', { name: 'Abrir perfil do usuário' });
-    await expect(card).toHaveAccessibleDescription(`${profile.name} Aluno`);
+    const card = page.getByRole('link', { name: `${profile.name} Aluno` });
+    await expect(card).toHaveAccessibleDescription('Abrir perfil em Configurações');
     for (const text of [profile.name, 'Aluno']) {
       const field = card.getByText(text, { exact: true });
       await expect(field).toBeVisible();

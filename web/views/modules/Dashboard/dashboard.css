@@ -311,7 +311,7 @@
 .dashboard-destaque { color: var(--ativo-texto); }
 .dashboard-data, .dashboard-avatar { display: grid; flex: 0 0 auto; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: .5rem; background: var(--ativo-fundo); color: var(--ativo-texto); font-size: var(--texto-sm); font-weight: 700; }
 .dashboard-data { line-height: 1; align-content: center; gap: .2rem; }
-.dashboard-data small { font-size: .6rem; }
+.dashboard-data small { color: inherit; font-size: .6rem; }
 .dashboard-avatar { border-radius: 50%; }
 .dashboard-situacao { padding: .2rem .5rem; border-radius: 1rem; background: var(--ativo-fundo); color: var(--ativo-texto); font-size: var(--texto-xs); white-space: nowrap; }
 .dashboard-vazio { padding: 1.2rem; color: var(--texto-suave); font-size: var(--texto-sm); }

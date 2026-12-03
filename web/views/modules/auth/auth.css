@@ -71,6 +71,31 @@ body.modo-auth .conteudo-principal {
   margin: auto;
 }
 
+.botao-trocar-auth {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacamento-xs);
+  min-width: 0;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+  background-color: var(--ativo-fundo);
+  color: var(--ativo-texto);
+  border: 1px solid var(--ativo-borda);
+  padding: var(--espacamento-xs) var(--espacamento-sm);
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: var(--texto-xs);
+  cursor: pointer;
+  margin-bottom: var(--espacamento-md);
+  transition: background-color var(--transicao-suave), color var(--transicao-suave);
+}
+
+.botao-trocar-auth:hover {
+  background-color: var(--fundo-botao-primario);
+  color: #ffffff;
+}
+
 @media (max-width: 768px) {
   .vetor-fundo {
     width: min(60vw, 320px);

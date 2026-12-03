@@ -189,6 +189,10 @@ test('fluxos integrados do backend no PostgreSQL isolado', async (t) => {
       const own = await ctx.organizer.get('/events/manageable/drafts');
       expectStatus(own, 200, 'Rascunhos do criador');
       assert.ok(own.body.some(event => event.id === ctx.event.id));
+      const publicDrafts = await request(baseUrl).get('/events');
+      expectStatus(publicDrafts, 200, 'Catálogo sem rascunhos');
+      assert.deepEqual(publicDrafts.body.data, []);
+      assert.equal(publicDrafts.body.meta.total, 0);
 
       const adminEmail = `s10-${runId}-admin@example.test`;
       await db.query(
@@ -250,6 +254,22 @@ test('fluxos integrados do backend no PostgreSQL isolado', async (t) => {
     expectStatus(response, [200, 201], 'Publicacao do evento');
     assert.equal(response.body.status, 'PUBLICADO');
     ctx.eventPublished = true;
+    await t.test('catálogo preserva dados, ordem e totais da listagem filtrada', async () => {
+      const catalog = request(baseUrl);
+      const [first, filtered, empty] = await Promise.all([
+        catalog.get('/events').query({ page: 1, limit: 1 }),
+        catalog.get('/events').query({ title: eventTitle, page: 1, limit: 1 }),
+        catalog.get('/events').query({ page: 2, limit: 1 }),
+      ]);
+      expectStatus(first, 200, 'Página pública do catálogo');
+      expectStatus(filtered, 200, 'Catálogo com filtro');
+      expectStatus(empty, 200, 'Página além do catálogo');
+      assert.deepEqual(first.body, filtered.body);
+      assert.deepEqual(first.body.data.map(event => event.id), [ctx.event.id]);
+      assert.deepEqual(first.body.data[0].actions.map(action => action.id), [ctx.action1.id, ctx.action2.id]);
+      assert.equal(first.body.data[0].actions[0].startDate, ctx.eventDates.action1Start.toISOString());
+      assert.deepEqual(empty.body, { data: [], meta: { page: 2, limit: 1, total: 1, pages: 1 } });
+    });
     response = await request(baseUrl).get(`/events/${ctx.event.id}`).timeout({ deadline: 15000 });
     expectStatus(response, 200, 'Consulta publica do evento publicado');
     assert.equal(response.body.id, ctx.event.id);

@@ -318,7 +318,7 @@ body:has(.modulo-eventos) {
 
 .botao-evento-primario {
   border-color: var(--ativo-borda);
-  background: var(--ativo-borda);
+  background: var(--fundo-botao-primario);
   color: #fff;
   box-shadow: var(--sombra-md);
 }
@@ -331,12 +331,12 @@ body:has(.modulo-eventos) {
 .botao-evento-perigo {
   border-color: rgb(239 68 68 / 0.3);
   background: transparent;
-  color: #ef4444;
+  color: var(--cor-erro);
 }
 
 .botao-evento-perigo:not(:disabled):hover {
   border-color: #ef4444;
-  background: #ef4444;
+  background: light-dark(#b42318, #9b2038);
   color: #fff;
   transform: none;
 }

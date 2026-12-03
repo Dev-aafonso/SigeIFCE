@@ -78,7 +78,7 @@ test('detalhes de evento lotado permitem entrar na lista de espera pelo teclado'
   await page.goto('/#/events');
   const card = page.locator('.cartao-evento-publico').first();
   await expect(card).toContainText('Lotado');
-  await card.getByRole('button', { name: /ver detalhes/i }).press('Enter');
+  await card.getByRole('button', { name: /ver evento/i }).press('Enter');
   const dialog = page.getByRole('dialog');
   const join = dialog.getByRole('button', { name: 'Entrar na lista de espera' });
   await join.press('Enter');
@@ -159,7 +159,7 @@ test('capas de eventos preenchem minicards e diálogos sem depender da dimensão
       expect(small.corner).toBeGreaterThan(0);
       cardHeights.add(small.height);
 
-      await card.getByRole('button', { name: /detalhes/i }).click();
+      await card.getByRole('button', { name: /ver evento/i }).click();
       await expect(dialog.getByRole('heading', { name: 'Evento com capa ' + id })).toBeVisible();
       const modal = await checkCover(dialog.locator('#imagem-modal-evento'), width, height);
       expect(modal).toMatchObject(expectedCrop);
@@ -205,7 +205,7 @@ test('usa a miniatura e o pulso enquanto a capa está pendente e revela a imagem
     await expect(frame.locator('img')).toHaveCSS('opacity', '0');
     await expect.poll(() => frame.evaluate(element => getComputedStyle(element, '::before').animationName))
       .toBe('pulso-capa-evento');
-    await card.getByRole('button', { name: /detalhes/i }).click();
+    await card.getByRole('button', { name: /ver evento/i }).click();
     const modal = page.getByRole('dialog').locator('.blur-load');
     await expect(modal).toHaveClass(/loading/);
     await expect(modal).toHaveCSS('background-image', /miniatura-progressiva-de-teste/);
@@ -284,7 +284,9 @@ test('certificados e digitalização permitem escolher eventos por minicards', a
   await expect(page.locator('#estado-elegibilidade-pessoal')).toContainText('50%');
 
   await page.goto('/#/reports');
-  await page.locator('#busca-evento-digitalizacao').fill('Feira');
+  const reportInput = page.locator('#busca-evento-digitalizacao');
+  await expect(reportInput).toHaveAttribute('aria-controls', 'sugestoes-evento-digitalizacao');
+  await reportInput.fill('Feira');
   const reportSuggestions = page.locator('#sugestoes-evento-digitalizacao');
   await expect(reportSuggestions.locator('button')).toHaveCount(2);
   await reportSuggestions.locator('button').nth(1).click();
