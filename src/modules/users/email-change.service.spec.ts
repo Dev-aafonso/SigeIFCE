@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Logger, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Logger, ServiceUnavailableException, UnauthorizedException, UnprocessableEntityException } from '@nestjs/common';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import * as argon2 from 'argon2';
 import { createHash } from 'node:crypto';
@@ -75,6 +75,18 @@ describe('EmailChangeService', () => {
     jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 403 }));
     await expect(service.request(id, { newEmail, currentPassword })).rejects.toBeInstanceOf(ServiceUnavailableException);
     expect(tokens.deleteMany).toHaveBeenCalledWith({ where: { userId: id, tokenHash: expect.stringMatching(/^[a-f0-9]{64}$/) } });
+  });
+
+  it('informa a restrição do remetente de teste e descarta o link recusado', async () => {
+    process.env.PASSWORD_RESET_FROM = 'SIGE IFCE <onboarding@resend.dev>';
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+      message: 'You can only send testing emails to your own email address (private@example.test).',
+    }), { status: 403 }));
+
+    await expect(service.request(id, { newEmail, currentPassword })).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(tokens.deleteMany).toHaveBeenCalledTimes(1);
+    expect(Logger.prototype.warn).not.toHaveBeenCalledWith(expect.stringContaining('private@example.test'));
+    expect(tx.user.updateMany).not.toHaveBeenCalled();
   });
 
   it('confirma apenas uma vez, invalida sessões e avisa o endereço anterior', async () => {

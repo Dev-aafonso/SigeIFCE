@@ -1,6 +1,21 @@
 import { test, expect } from '@playwright/test';
+import { serveShellForSimulatedSession } from './support/simulated-session';
+
+test('link antigo exige sessão para abrir a auditoria', async ({ page }) => {
+  await page.goto('/#/config/auditoria');
+  await expect(page).toHaveURL(/\/entrar$/);
+  await expect(page.getByTestId('login-form')).toBeVisible();
+  await expect(page.locator('.sige-config')).toHaveCount(0);
+});
 
 test.describe('Navegação real da SPA', () => {
+  test.beforeEach(async ({ page }) => {
+    await serveShellForSimulatedSession(page);
+    await page.route('**/auth/me', route => route.fulfill({ json: {
+      id: 'admin-qa', name: 'Conta QA', email: 'admin@example.test', role: 'ADMIN',
+    } }));
+  });
+
   test('abre autenticação, configurações e eventos sem recarregar o documento', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
@@ -55,7 +70,7 @@ test.describe('Navegação real da SPA', () => {
     await expect(page.getByRole('tab', { name: 'Sobre' })).toBeFocused();
     await page.keyboard.press('Home');
     await expect(tab).toBeFocused();
-    await page.getByRole('link', { name: 'Minha conta' }).focus();
+    await page.getByRole('link', { name: 'Conta QA Administrador' }).focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/configuracoes\/perfil$/);
     await expect(page.getByRole('tab', { name: 'Perfil', exact: true })).toHaveAttribute('aria-selected', 'true');

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { serveShellForSimulatedSession } from './support/simulated-session';
 
 test('participante consulta sua posição e pode sair da fila pelo teclado', async ({ page }) => {
   const student = { id: 'aluno-1', email: 'aluno@example.test', role: 'ALUNO' };
@@ -16,6 +17,7 @@ test('participante consulta sua posição e pode sair da fila pelo teclado', asy
     return route.fulfill({ json: { status } });
   });
 
+  await serveShellForSimulatedSession(page);
   await page.goto('/inscricoes');
   const table = page.getByRole('table', { name: 'Minhas solicitações na lista de espera' });
   await expect(table).toContainText('2º');
@@ -27,6 +29,7 @@ test('participante consulta sua posição e pode sair da fila pelo teclado', asy
 test('histórico de inscrições renderiza dados da API sem HTML injetado', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('**/auth/me', route => route.fulfill({ json: { id: 'aluno-1', role: 'ALUNO' } }));
   await page.route('**/registrations/me?**', (route) => route.fulfill({
     contentType: 'application/json',
     body: JSON.stringify({

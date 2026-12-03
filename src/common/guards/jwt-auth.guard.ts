@@ -8,6 +8,7 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { PrismaService } from '../../database/prisma.service';
+import type { Request } from 'express';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -26,6 +27,11 @@ export class JwtAuthGuard implements CanActivate {
     if (isPublic) return true;
 
     const request = context.switchToHttp().getRequest();
+    request.user = await this.authenticateRequest(request);
+    return true;
+  }
+
+  async authenticateRequest(request: Request) {
     const token =
       request.cookies?.access_token ??
       request.cookies?.token ??
@@ -55,8 +61,7 @@ export class JwtAuthGuard implements CanActivate {
         throw new UnauthorizedException('Sessao revogada ou perfil alterado.');
       }
       // O perfil e o email nao sao aceitos diretamente do JWT antigo.
-      request.user = { sub: current.id, name: current.name, role: current.role, email: current.email };
-      return true;
+      return { sub: current.id, name: current.name, role: current.role, email: current.email };
     } catch {
       throw new UnauthorizedException('Token invÃ¡lido ou expirado.');
     }

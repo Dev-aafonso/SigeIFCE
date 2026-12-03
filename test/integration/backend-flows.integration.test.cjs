@@ -216,6 +216,25 @@ test('fluxos integrados do backend no PostgreSQL isolado', async (t) => {
       }
     });
 
+    await t.test('páginas privadas exigem sessão e respeitam o perfil no acesso direto', async () => {
+      const visitor = request(baseUrl);
+      for (const path of ['/painel', '/inscricoes', '/certificados', '/configuracoes/perfil', '/configuracoes/auditoria']) {
+        const redirect = await visitor.get(path).redirects(0);
+        expectStatus(redirect, 302, path);
+        assert.equal(redirect.headers.location, '/entrar');
+        assert.match(redirect.headers['cache-control'], /no-store/);
+      }
+      expectStatus(await visitor.get('/eventos'), 200, 'Catálogo público');
+      expectStatus(await visitor.get('/users/me'), 401, 'API do perfil');
+      expectStatus(await visitor.get('/audit-logs'), 401, 'API da auditoria');
+      expectStatus(await ctx.student.get('/configuracoes/perfil'), 200, 'Perfil do aluno');
+      expectStatus(await ctx.student.get('/participantes'), 403, 'Participantes para aluno');
+      expectStatus(await ctx.student.get('/configuracoes/auditoria'), 403, 'Auditoria para aluno');
+      expectStatus(await ctx.organizer.get('/participantes'), 200, 'Participantes para organizador');
+      expectStatus(await ctx.organizer.get('/usuarios'), 403, 'Usuários para organizador');
+      expectStatus(await ctx.admin.get('/configuracoes/auditoria'), 200, 'Auditoria para administrador');
+    });
+
     // SEGMENTO DE TESTES NEGATIVOS SPRINT10: um organizador nao administra evento alheio.
     await t.test('organizador nao pode administrar evento de outro organizador', async () => {
       const foreignResponse = await ctx.secondOrganizer.get(`/events/${ctx.event.id}/manage`).timeout({ deadline: 15000 });

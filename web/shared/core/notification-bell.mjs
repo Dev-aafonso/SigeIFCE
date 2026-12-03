@@ -1,11 +1,4 @@
-import { formatarDataLocal } from './preferences.mjs';
-import { listarNotificacoes, marcarNotificacoesLidas } from './notifications.mjs';
-
-const LINKS = {
-  'registration-created': ['registrations', '/inscricoes'],
-  'registration-cancelled': ['registrations', '/inscricoes'],
-  certificate: ['certificates', '/certificados'],
-};
+import { conteudoNotificacao, listarNotificacoes, marcarNotificacoesLidas } from './notifications.mjs';
 
 export function inicializarSino() {
   const button = document.getElementById('botao-notificacoes');
@@ -45,26 +38,15 @@ export function inicializarSino() {
     center.hidden = !session;
     retry.hidden = signIn.hidden = true;
     markAll.disabled = !unread;
-    status.textContent = visible.length
+    status.textContent = unread
       ? unread === 1 ? '1 notificação não lida.' : `${unread} notificações não lidas.`
       : items.length ? 'Você está em dia com suas notificações.' : 'Você ainda não tem notificações.';
 
     const fragment = document.createDocumentFragment();
     for (const item of visible) {
       const row = document.createElement('li');
-      const content = document.createElement('div');
-      const type = item.key.split(':', 1)[0];
-      const destination = Object.hasOwn(LINKS, type) ? LINKS[type] : null;
-      const text = document.createElement(destination ? 'a' : 'p');
-      if (destination) {
-        [text.dataset.notificationModule, text.href] = destination;
-      }
-      text.textContent = item.message;
-      const date = document.createElement('time');
-      date.dateTime = item.date;
-      date.textContent = formatarDataLocal(item.date);
-      content.append(text, date);
-      row.append(content);
+      row.className = 'notificacao-item';
+      row.append(conteudoNotificacao(item, true));
       if (!item.read) {
         row.dataset.unread = 'true';
         const mark = document.createElement('button');

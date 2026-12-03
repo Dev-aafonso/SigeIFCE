@@ -95,17 +95,21 @@ function prepararConta(root) {
   const editProfile = root.querySelector('[data-config-edit-profile]');
   const profileStatus = root.querySelector('#config-perfil-status');
   const dialog = root.querySelector('#config-dialogo-sessoes');
+  const dialogTitle = dialog.querySelector('#config-dialogo-titulo');
   const cancel = dialog.querySelector('[data-config-cancel-logout]');
   const confirm = dialog.querySelector('[data-config-confirm-logout]');
   const logoutStatus = dialog.querySelector('#config-seguranca-feedback');
   const send = root.querySelector('#config-solicitar-troca-senha');
   const passwordStatus = root.querySelector('#config-senha-feedback');
+  let logoutTrigger;
   send.addEventListener('click', () => withButtonBusy(send, async () => {
+    delete passwordStatus.dataset.state;
     passwordStatus.textContent = 'Solicitando o link…';
     try {
       const result = await solicitarTrocaSenha();
       passwordStatus.textContent = typeof result.message === 'string' ? result.message : 'Confira o e-mail da sua conta.';
     } catch (error) {
+      passwordStatus.dataset.state = 'error';
       passwordStatus.textContent = error.status === 503
         ? 'O envio do link está temporariamente indisponível. Tente novamente mais tarde.'
         : error.message || 'Não foi possível enviar o link. Tente novamente.';
@@ -113,11 +117,21 @@ function prepararConta(root) {
   }));
   for (const button of root.querySelectorAll('[data-config-logout]')) {
     button.addEventListener('click', () => {
+      const fromProfile = button.dataset.configLogout === 'perfil';
+      logoutTrigger = button;
+      dialogTitle.textContent = fromProfile ? 'Sair da conta?' : 'Encerrar todas as sessões?';
+      dialog.querySelector('#config-dialogo-descricao').textContent =
+        'Seu acesso será encerrado em todos os dispositivos. Você precisará entrar novamente.';
+      confirm.textContent = fromProfile ? 'Sair da conta' : 'Encerrar sessões';
       logoutStatus.textContent = '';
+      delete logoutStatus.dataset.state;
       dialog.showModal();
     });
   }
   cancel.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => {
+    if (logoutTrigger?.isConnected) logoutTrigger.focus({ preventScroll: true });
+  });
   dialog.addEventListener('cancel', event => {
     if (confirm.getAttribute('aria-busy') === 'true') event.preventDefault();
   });
@@ -127,6 +141,7 @@ function prepararConta(root) {
     try {
       await encerrarSessoes();
     } catch {
+      logoutStatus.dataset.state = 'error';
       logoutStatus.textContent = 'Não foi possível encerrar suas sessões. Tente novamente.';
       cancel.disabled = false;
     }

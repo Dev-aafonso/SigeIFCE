@@ -2,7 +2,7 @@ import { expect, test, type Locator } from '@playwright/test';
 
 const profile = {
   id: 'perfil-qa',
-  name: 'Aluno de teste',
+  name: 'Mariana de Almeida e Costa SobrenomeCompostoExcepcionalmenteLongo',
   email: 'perfil@example.test',
   role: 'ALUNO',
 };
@@ -58,6 +58,19 @@ for (const [theme, label] of [['light', 'claro'], ['dark', 'escuro']] as const) 
       await expect(field).toBeVisible();
       expect(await contrastRatio(field), `Contraste de ${text} no tema ${label}`).toBeGreaterThanOrEqual(4.5);
     }
+    const geometry = await card.evaluate(element => {
+      const name = element.querySelector('.nome-perfil')!;
+      const role = element.querySelector('.cargo-perfil')!;
+      const arrow = element.querySelector('.seta-perfil')!;
+      return {
+        lines: name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight),
+        insideColumn: name.scrollWidth <= name.clientWidth && name.getBoundingClientRect().right <= arrow.getBoundingClientRect().left,
+        roleBelowName: role.getBoundingClientRect().top >= name.getBoundingClientRect().bottom,
+      };
+    });
+    expect(geometry.lines).toBeGreaterThan(1);
+    expect(geometry.insideColumn).toBe(true);
+    expect(geometry.roleBelowName).toBe(true);
 
     await card.focus();
     await expect(card).toBeFocused();

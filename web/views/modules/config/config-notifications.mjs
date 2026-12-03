@@ -1,5 +1,4 @@
-import { listarNotificacoes, marcarNotificacoesLidas } from '../../../shared/core/notifications.mjs';
-import { formatarDataLocal } from '../../../shared/core/preferences.mjs';
+import { conteudoNotificacao, listarNotificacoes, marcarNotificacoesLidas } from '../../../shared/core/notifications.mjs';
 
 export function prepararNotificacoes(root, signal) {
   const panel = root.querySelector('#config-notificacoes');
@@ -25,14 +24,8 @@ export function prepararNotificacoes(root, signal) {
     const fragment = document.createDocumentFragment();
     for (const item of visible) {
       const row = document.createElement('li');
-      const content = document.createElement('div');
-      const text = document.createElement('p');
-      text.textContent = item.message;
-      const date = document.createElement('time');
-      date.dateTime = item.date;
-      date.textContent = formatarDataLocal(item.date);
-      content.append(text, date);
-      row.append(content);
+      row.className = 'notificacao-item';
+      row.append(conteudoNotificacao(item, false));
       if (!item.read) {
         const button = document.createElement('button');
         button.type = 'button';

@@ -10,6 +10,9 @@ export function prepararPerfil(root, signal) {
   const emailForm = root.querySelector('#config-solicitar-email');
   const emailFeedback = root.querySelector('#config-email-feedback');
   const roleLabel = root.querySelector('#config-perfil-papel');
+  const identity = root.querySelector('#config-perfil-identidade');
+  const name = root.querySelector('#config-perfil-nome');
+  const avatar = root.querySelector('#config-perfil-avatar');
   const status = root.querySelector('#config-perfil-carregamento');
   const feedback = root.querySelector('#config-perfil-feedback');
   const retry = root.querySelector('#config-perfil-recarregar');
@@ -19,7 +22,10 @@ export function prepararPerfil(root, signal) {
 
   function update(profile) {
     for (const field of FIELDS) form.elements.namedItem(field).value = profile[field] ?? '';
+    name.textContent = profile.name?.trim() || 'Minha conta';
+    avatar.textContent = name.textContent.split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('').toUpperCase();
     roleLabel.textContent = getRoleLabel(profile.role);
+    identity.hidden = false;
     root.querySelector('#config-campus').textContent = profile.campus || 'Não informado';
     root.querySelector('#config-curso').textContent = profile.course || 'Não informado';
     root.querySelector('#config-matricula').textContent = profile.enrollmentNumber || 'Não informado';
@@ -68,11 +74,13 @@ export function prepararPerfil(root, signal) {
   }));
   emailForm.addEventListener('submit', busyHandler(async () => {
     const { newEmail, currentPassword } = emailForm.elements;
+    delete emailFeedback.dataset.state;
     emailFeedback.textContent = 'Solicitando o link…';
     try {
       const result = await solicitarTrocaEmail({ newEmail: newEmail.value.trim(), currentPassword: currentPassword.value });
       emailFeedback.textContent = result.message;
     } catch (error) {
+      emailFeedback.dataset.state = 'error';
       emailFeedback.textContent = error.status === 503
         ? 'O envio do link está temporariamente indisponível.'
         : error.message || 'Não foi possível solicitar a alteração.';

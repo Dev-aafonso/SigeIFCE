@@ -11,7 +11,7 @@
   scrollbar-width: thin;
   scrollbar-color: var(--borda-controle) transparent;
 }
-.conteudo-principal :is(.modulo-eventos,.painel-perfil,.gerenciamento-usuarios,.modulo-inscricoes,.modulo-participantes,.modulo-certificados,.modulo-relatorios,.sige-config).module-wrapper {
+.conteudo-principal :is(.modulo-eventos,.painel-perfil,.gerenciamento-usuarios,.modulo-inscricoes,.modulo-participantes,.modulo-certificados,.modulo-relatorios).module-wrapper {
   width: min(100%, 86rem);
   max-width: 86rem;
   min-width: 0;
@@ -22,13 +22,13 @@
   border-radius: 0;
   box-shadow: none;
 }
-.conteudo-principal :is(.cabecalho-eventos,.cabecalho-usuarios,.cabecalho-inscricoes,.cabecalho-participantes,.cabecalho-certificados,.cabecalho-relatorios,.cabecalho-painel-perfil,.sige-config__header) h2 {
+.conteudo-principal :is(.cabecalho-eventos,.cabecalho-usuarios,.cabecalho-inscricoes,.cabecalho-participantes,.cabecalho-certificados,.cabecalho-relatorios,.cabecalho-painel-perfil) h2 {
   color: var(--texto-claro);
   font-size: clamp(1.7rem, 2.4vw, 2.05rem);
   line-height: 1.2;
   letter-spacing: -.035em;
 }
-.conteudo-principal :is(.cabecalho-eventos,.cabecalho-usuarios,.cabecalho-inscricoes,.cabecalho-participantes,.cabecalho-certificados,.cabecalho-relatorios,.cabecalho-painel-perfil,.sige-config__header) p {
+.conteudo-principal :is(.cabecalho-eventos,.cabecalho-usuarios,.cabecalho-inscricoes,.cabecalho-participantes,.cabecalho-certificados,.cabecalho-relatorios,.cabecalho-painel-perfil) p {
   color: var(--texto-suave);
   line-height: 1.5;
 }
@@ -48,12 +48,12 @@
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--ativo-borda) 12%, transparent);
 }
 .conteudo-principal :is(button,a,summary):focus-visible { outline: 3px solid var(--anel-foco); outline-offset: 3px; }
-.conteudo-principal :is(.secao-inscricoes,.secao-certificados,.secao-relatorio,.cartao-filtros-relatorios,.cartao-gestao-certificados,.dashboard-painel,.cartao-metrica-administrativa,.tabela-usuarios-conteiner,.sige-config__card,.sige-config__nav,.catalogo-relatorios article) {
+.conteudo-principal :is(.secao-inscricoes,.secao-certificados,.secao-relatorio,.cartao-filtros-relatorios,.cartao-gestao-certificados,.dashboard-painel,.cartao-metrica-administrativa,.tabela-usuarios-conteiner,.catalogo-relatorios article) {
   border-color: var(--sige-border-soft);
   background-color: var(--sige-surface-raised);
   box-shadow: var(--sige-shadow-card);
 }
-.conteudo-principal :is(.secao-inscricoes,.secao-certificados,.secao-relatorio,.cartao-filtros-relatorios,.cartao-gestao-certificados,.dashboard-painel,.sige-config__card,.sige-config__nav,.catalogo-relatorios article) { border-radius: 14px; }
+.conteudo-principal :is(.secao-inscricoes,.secao-certificados,.secao-relatorio,.cartao-filtros-relatorios,.cartao-gestao-certificados,.dashboard-painel,.catalogo-relatorios article) { border-radius: 14px; }
 .conteudo-principal :is(.botao-inscricao,.botao-certificado,.botao-relatorio,.botao-evento,.botao-atualizar-usuarios,.botao-atualizar-dashboard,.catalogo-relatorios button) {
   min-height: 42px;
   border-radius: 9px;
@@ -146,11 +146,11 @@
 .barra-lateral .botao-menu:hover { background: color-mix(in srgb, var(--ativo-fundo) 70%, var(--fundo-barra-lateral)); }
 .barra-lateral .botao-menu.ativo { font-weight: 700; }
 .barra-lateral .rodape-barra-lateral { border-top-color: var(--sige-border-soft); }
-.conteudo-principal :is(.modulo-eventos,.painel-perfil,.gerenciamento-usuarios,.modulo-inscricoes,.modulo-participantes,.modulo-certificados,.modulo-relatorios,.sige-config) { color: var(--texto-principal); }
+.conteudo-principal :is(.modulo-eventos,.painel-perfil,.gerenciamento-usuarios,.modulo-inscricoes,.modulo-participantes,.modulo-certificados,.modulo-relatorios) { color: var(--texto-principal); }
 .conteudo-principal :is(.cabecalho-eventos,.cabecalho-usuarios,.cabecalho-inscricoes,.cabecalho-participantes,.cabecalho-certificados,.cabecalho-relatorios) { margin-bottom: .15rem; }
 .conteudo-principal :is(.cabecalho-eventos,.cabecalho-usuarios,.cabecalho-inscricoes,.cabecalho-participantes,.cabecalho-certificados,.cabecalho-relatorios) > div { min-width: 0; }
 .conteudo-principal :is(.cabecalho-eventos,.cabecalho-usuarios,.cabecalho-inscricoes,.cabecalho-participantes,.cabecalho-certificados,.cabecalho-relatorios) > div > p:last-child { margin-top: .4rem; max-width: 70ch; }
-.conteudo-principal :is(.sobretitulo-inscricoes,.sobretitulo-certificados,.sobretitulo-painel,.sige-config__eyebrow) { font-size: .7rem; font-weight: 750; letter-spacing: .1em; color: var(--ativo-texto); }
+.conteudo-principal :is(.sobretitulo-inscricoes,.sobretitulo-certificados,.sobretitulo-painel) { font-size: .7rem; font-weight: 750; letter-spacing: .1em; color: var(--ativo-texto); }
 
 /* Dashboard: cabeçalho, indicadores, listas e acessos. */
 .conteudo-principal .painel-perfil { gap: clamp(1.25rem, 2.4vw, 2rem); }
@@ -215,113 +215,6 @@
 .gerenciamento-usuarios .identidade-usuario strong { font-weight: 700; }
 .gerenciamento-usuarios :is(.etiqueta-perfil-usuario,.etiqueta-status-usuario) { font-weight: 600; }
 .gerenciamento-usuarios .rodape-usuarios { line-height: 1.4; }
-.sige-config .sige-config__header { margin-bottom: 1.5rem; }
-.sige-config .sige-config__layout { grid-template-columns: minmax(185px,220px) minmax(0,1fr); gap: 1.25rem; }
-.sige-config .sige-config__nav { padding: .6rem; }
-.sige-config .sige-config__nav-item { min-height: 45px; margin-bottom: .2rem; border-radius: 8px; }
-.sige-config .sige-config__card { min-height: 16rem; padding: clamp(1.2rem,2.5vw,2rem); }
-.sige-config .sige-config__section-head h3 { color: var(--texto-claro); font-size: 1.18rem; }
-.sige-config .sige-config__section-head p { margin-top: .35rem; }
-.sige-config .sige-config__form button { min-height: 42px; border-radius: 9px; font-weight: 650; }
-.sige-config [hidden] { display: none !important; }
-.sige-config__fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
-  gap: 1rem;
-}
-.sige-config__fields select { min-width: 0; }
-.sige-config__actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; }
-.sige-config .sige-config__action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  min-width: 0;
-  padding: .55rem .9rem;
-  border: 1px solid var(--borda-controle);
-  border-radius: 9px;
-  background: var(--fundo-modulo);
-  color: var(--texto-principal);
-  font: inherit;
-  font-weight: 650;
-  line-height: 1.35;
-  text-align: center;
-  text-decoration: none;
-  cursor: pointer;
-}
-.sige-config .sige-config__action:hover { border-color: var(--ativo-borda); background: var(--ativo-fundo); }
-.sige-config .sige-config__action--primary { background: var(--ativo-fundo); color: var(--ativo-texto); border-color: var(--ativo-borda); }
-.sige-config .sige-config__action--danger { color: var(--cor-erro); }
-.sige-config .sige-config__action:disabled { opacity: .6; cursor: not-allowed; }
-.sige-config .sige-config__feedback:empty { min-height: 0; margin: 0; }
-.sige-config__stack { display: grid; gap: 1rem; }
-.sige-config__setting, .sige-config__notifications li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: .85rem;
-  padding: .9rem;
-  border: 1px solid var(--cor-divisor);
-  border-radius: 10px;
-}
-.sige-config__setting h4 { margin-bottom: .3rem; color: var(--texto-claro); }
-.sige-config__setting p, .sige-config__notifications time,
-.sige-config__details dt, .sige-config__help p, .sige-config__dialog p {
-  color: var(--texto-suave);
-  line-height: 1.55;
-}
-.sige-config__example { padding: .75rem .9rem; border-radius: 9px; background: var(--ativo-fundo); }
-.sige-config__example output { margin-inline-start: .35rem; color: var(--texto-principal); }
-.sige-config__details {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
-  gap: .85rem;
-  margin: 0 0 1rem;
-}
-.sige-config__details div { padding: .8rem; border: 1px solid var(--cor-divisor); border-radius: 9px; }
-.sige-config__details dd { margin: .15rem 0 0; overflow-wrap: anywhere; font-weight: 650; }
-.sige-config__appearance { margin-top: 1.25rem; }
-.sige-config__perfil-papel { margin-bottom: .85rem; color: var(--ativo-texto); font-weight: 700; }
-.sige-config__appearance > label { max-width: 23rem; }
-.sige-config label.sige-config__check { min-height: 44px; cursor: pointer; }
-.sige-config__notifications { display: grid; gap: .7rem; list-style: none; padding: 0; }
-.sige-config__notifications li[data-unread] { border-inline-start: 3px solid var(--ativo-borda); }
-.sige-config__notifications p { overflow-wrap: anywhere; }
-.sige-config__notifications time { font-size: .85rem; }
-.sige-config__pagination { justify-content: flex-end; margin-top: .85rem; }
-.sige-config__help { border: 1px solid var(--cor-divisor); border-radius: 9px; }
-.sige-config__help summary { min-height: 44px; padding: .75rem .9rem; cursor: pointer; font-weight: 650; }
-.sige-config__help p { padding: 0 .9rem .9rem; }
-.sige-config__local-institution { margin-top: 1rem; }
-.sige-config__local-institution form { padding: 0 .9rem .9rem; }
-.sige-config__help a, .sige-config [data-config-login] a { color: var(--ativo-texto); text-decoration: underline; }
-.sige-config__dialog {
-  position: fixed;
-  inset: 0;
-  width: min(27rem, calc(100% - 2rem));
-  margin: auto;
-  padding: 1.25rem;
-  border: 1px solid var(--borda-controle);
-  border-radius: 14px;
-  color: var(--texto-principal);
-  background: var(--fundo-modulo);
-}
-.sige-config__dialog::backdrop { background: rgb(0 0 0 / .55); }
-.sige-config__dialog > p:first-of-type { margin: .6rem 0 1rem; }
-.sige-config__dialog .sige-config__actions { justify-content: flex-end; }
-@media (max-width: 820px) {
-  .sige-config .sige-config__layout { grid-template-columns: minmax(0, 1fr); }
-  .sige-config .sige-config__nav { display: flex; overflow-x: auto; gap: .25rem; }
-  .sige-config .sige-config__nav-item { width: auto; flex: 0 0 auto; white-space: nowrap; }
-}
-@media (max-width: 440px) {
-  .sige-config__actions > .sige-config__action { flex: 1 1 9rem; }
-  .sige-config__setting > .sige-config__action,
-  .sige-config__notifications .sige-config__action { width: 100%; }
-  .sige-config__pagination > .sige-config__action { flex: 1 1 auto; }
-}
-
 /* Entrada, cadastro e escolha de perfil. */
 .grade-autenticacao .cartao-autenticacao { border: 1px solid var(--sige-border-soft); border-radius: 18px; background: var(--sige-surface-raised); box-shadow: 0 16px 45px rgb(15 36 24 / .08); }
 .grade-autenticacao .info-autenticacao h2 { letter-spacing: -.035em; line-height: 1.18; }
@@ -343,9 +236,6 @@
   .modulo-eventos .filtros-data-eventos > summary::before { content: '▸'; color: var(--texto-suave); }
   .modulo-eventos .filtros-data-eventos[open] > summary::before { content: '▾'; }
   .modulo-eventos .grade-eventos-publicos { grid-template-columns: repeat(auto-fit,minmax(min(100%,19rem),1fr)); }
-  .sige-config .sige-config__layout { grid-template-columns: minmax(0,1fr); }
-  .sige-config .sige-config__nav { display: flex; overflow-x: auto; gap: .25rem; }
-  .sige-config .sige-config__nav-item { width: auto; flex: 0 0 auto; white-space: nowrap; }
   :is(.modulo-inscricoes,.modulo-certificados) :is(.resumo-inscricoes,.resumo-certificados) { grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); }
 }
 @media (max-width: 420px) {

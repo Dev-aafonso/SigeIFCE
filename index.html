@@ -106,11 +106,13 @@
                     <label><input type="checkbox" id="notificacoes-nao-lidas"> Somente não lidas</label>
                     <button type="button" class="notificacoes-acao" id="notificacoes-marcar-todas">Marcar todas como lidas</button>
                 </div>
-                <p id="notificacoes-status" role="status"></p>
-                <a href="/entrar" class="notificacoes-acao" id="notificacoes-entrar" hidden>Entrar na minha conta</a>
-                <button type="button" class="notificacoes-acao" id="notificacoes-atualizar" hidden>Tentar novamente</button>
-                <ul id="notificacoes-lista" class="notificacoes-lista" aria-label="Últimos avisos"></ul>
-                <a href="/configuracoes/notificacoes" class="notificacoes-acao" id="notificacoes-todos" hidden>Ver central de notificações</a>
+                <div class="notificacoes-corpo">
+                    <p id="notificacoes-status" role="status"></p>
+                    <a href="/entrar" class="notificacoes-acao" id="notificacoes-entrar" hidden>Entrar na minha conta</a>
+                    <button type="button" class="notificacoes-acao" id="notificacoes-atualizar" hidden>Tentar novamente</button>
+                    <ul id="notificacoes-lista" class="notificacoes-lista" aria-label="Últimos avisos"></ul>
+                </div>
+                <a href="/configuracoes/notificacoes" class="notificacoes-acao notificacoes-rodape" id="notificacoes-todos" hidden>Ver central de notificações <span aria-hidden="true">→</span></a>
             </section>
         </header>
 
