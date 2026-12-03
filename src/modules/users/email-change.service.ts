@@ -1,9 +1,10 @@
 import {
   BadRequestException, ConflictException, Injectable, Logger, ServiceUnavailableException, UnauthorizedException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import * as argon2 from 'argon2';
-import { sendAccountEmail } from '../../common/account-mail.sender';
+import { sendAccountEmail, TEST_DELIVERY_RESTRICTED } from '../../common/account-mail.sender';
 import { publicAccountUrl } from '../../common/public-app-url';
 import { PrismaService } from '../../database/prisma.service';
 import { renderAccountLinkEmail } from '../auth/password-recovery.email';
@@ -74,6 +75,7 @@ export class EmailChangeService {
     if (result.possiblyAccepted) return { message: 'Confira se o link chegou ao novo e-mail. Você pode solicitar outro em instantes.' };
     await this.prisma.emailChangeToken.deleteMany({ where: { userId: id, tokenHash } });
     this.logger.warn(`Envio de confirmação de e-mail recusado (HTTP ${result.status}).`);
+    if (result.restrictedRecipient) throw new UnprocessableEntityException(TEST_DELIVERY_RESTRICTED);
     throw new ServiceUnavailableException(UNAVAILABLE);
   }
 

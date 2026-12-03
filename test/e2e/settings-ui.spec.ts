@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { serveShellForSimulatedSession } from './support/simulated-session';
 
 const profile = { id: 'conta-qa', name: 'Conta QA', email: 'conta@example.test', campus: 'Fortaleza', course: 'Informática', enrollmentNumber: '12345' };
 const allModules = ['dashboard', 'events', 'registrations', 'participants', 'certificates', 'reports', 'users', 'config'];
@@ -7,6 +8,8 @@ const permitted = {
   PROFESSOR: allModules.filter(module => module !== 'users'),
   ALUNO: ['dashboard', 'events', 'registrations', 'certificates', 'config'],
 };
+
+test.beforeEach(async ({ page }) => { await serveShellForSimulatedSession(page); });
 
 for (const [role, modules] of Object.entries(permitted)) {
   test(`menu em desktop usa o perfil confirmado pelo servidor (${role})`, async ({ page }) => {
@@ -130,6 +133,18 @@ test('aluno edita o perfil e solicita os links de e-mail e senha separadamente',
     return route.fulfill({ status: 202, json: { message: 'Link solicitado. Confira o e-mail cadastrado na sua conta.' } });
   });
   await page.goto('/configuracoes/perfil');
+  const signout = page.getByRole('button', { name: 'Sair da conta' });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await signout.click();
+  const dialog = page.getByRole('dialog', { name: 'Sair da conta?' });
+  await expect(dialog).toHaveCSS('animation-name', 'sige-dialog-aparecer');
+  await expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(signout).toBeFocused();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await signout.press('Enter');
+  await expect(dialog).toHaveCSS('animation-name', 'none');
+  await page.keyboard.press('Escape');
   const name = page.getByLabel('Nome completo', { exact: true });
   await expect(name).toHaveValue(student.name);
   const email = page.getByLabel('E-mail da conta', { exact: true });

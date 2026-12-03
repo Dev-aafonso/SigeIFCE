@@ -37,7 +37,8 @@ import { AuditModule } from './modules/audit/audit.module';
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
-    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    JwtAuthGuard,
+    { provide: APP_GUARD, useExisting: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_INTERCEPTOR, useClass: SecurityAuditInterceptor },
     { provide: APP_FILTER, useClass: SafeExceptionFilter },

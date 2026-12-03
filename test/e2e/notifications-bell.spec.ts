@@ -4,7 +4,7 @@ const account = { id: 'aluno-qa', name: 'Aluno QA', email: 'aluno@example.test',
 
 test('o sino atualiza o contador e permite marcar avisos pelo teclado', async ({ page }) => {
   const items = [
-    { key: 'registration-created:1', message: 'Inscrição confirmada na oficina', date: '2026-11-19T17:30:00Z', read: false },
+    { key: 'registration-created:1', message: 'Inscrição confirmada: Oficina de robótica educacional', date: '2026-11-19T17:30:00Z', read: false },
     { key: 'certificate:2', message: 'Certificado disponível', date: '2026-11-18T17:30:00Z', read: false },
   ];
   await page.route('**/auth/me', route => route.fulfill({ json: account }));
@@ -26,10 +26,13 @@ test('o sino atualiza o contador e permite marcar avisos pelo teclado', async ({
   await bell.press('Enter');
   await expect(panel.getByRole('heading', { name: 'Notificações' })).toBeFocused();
   await expect(bell).toHaveAttribute('aria-expanded', 'true');
+  const notice = panel.getByRole('link', { name: items[0].message });
+  await expect(panel.getByText('Inscrição confirmada', { exact: true })).toBeVisible();
+  await expect(notice).toHaveText('Oficina de robótica educacional');
   await panel.getByLabel('Somente não lidas').check();
   await panel.getByRole('button', { name: 'Marcar como lida', exact: true }).first().press('Space');
   await expect(bell).toHaveAccessibleName('Notificações 1 não lida');
-  await expect(panel.getByRole('link', { name: 'Inscrição confirmada na oficina' })).toBeHidden();
+  await expect(notice).toBeHidden();
   await expect(panel.getByRole('link', { name: 'Certificado disponível' })).toHaveAttribute('href', '/certificados');
   await panel.getByRole('button', { name: 'Marcar todas como lidas' }).press('Enter');
   await expect(bell).toHaveAccessibleName('Notificações');

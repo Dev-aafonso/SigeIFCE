@@ -1,4 +1,4 @@
-import { Logger, ServiceUnavailableException } from '@nestjs/common';
+import { Logger, ServiceUnavailableException, UnprocessableEntityException } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { PasswordRecoveryService } from './password-recovery.service';
 
@@ -79,6 +79,20 @@ describe('PasswordRecoveryService.request', () => {
       where: { userId: account.id, tokenHash: expect.stringMatching(/^[a-f0-9]{64}$/) },
     });
     expect(Logger.prototype.warn).toHaveBeenCalledWith(expect.stringContaining('HTTP 403'));
+  });
+
+  it('explica a restrição do remetente de teste apenas para a conta autenticada', async () => {
+    process.env.PASSWORD_RESET_FROM = 'SIGE IFCE <onboarding@resend.dev>';
+    jest.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({
+      message: 'You can only send testing emails to your own email address (private@example.test).',
+    }), { status: 403 }));
+
+    await expect(service.requestForUser(account.id)).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(prisma.passwordResetToken.deleteMany).toHaveBeenCalledTimes(1);
+    expect(service.request(account.email).message).toContain('Se o e-mail estiver cadastrado');
+    await new Promise(resolve => setImmediate(resolve));
+    expect(prisma.passwordResetToken.deleteMany).toHaveBeenCalledTimes(2);
+    expect(Logger.prototype.warn).not.toHaveBeenCalledWith(expect.stringContaining('private@example.test'));
   });
 
   it('repete uma falha temporária com o mesmo link e a mesma chave de envio', async () => {

@@ -583,34 +583,47 @@ button[aria-busy="true"]::after {
 .sige-vlibras-botao {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  min-height: 44px;
-  padding: 0.375rem 0.8rem 0.375rem 0.375rem;
-  border: 1px solid rgb(255 255 255 / 0.38);
-  border-radius: var(--sige-vlibras-raio);
-  background: var(--sige-vlibras-verde);
+  gap: 0.55rem;
+  min-height: 48px;
+  padding: 0.375rem 0.95rem 0.375rem 0.4rem;
+  border: 1px solid rgb(255 255 255 / .27);
+  border-radius: 2rem;
+  background: linear-gradient(145deg, var(--sige-vlibras-verde), #0d5432);
   color: #fff;
-  box-shadow: 0 4px 14px rgb(15 36 24 / 0.2);
+  box-shadow: 0 6px 18px rgb(8 34 22 / .29), inset 0 1px rgb(255 255 255 / .15);
   font-size: var(--texto-sm);
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
+  transition: box-shadow 180ms ease, transform 180ms ease, filter 180ms ease;
+  animation: sige-vlibras-entrada 330ms ease-out both;
 }
 
 .sige-vlibras-icone {
   display: grid;
   place-items: center;
-  width: 1.875rem;
-  height: 1.875rem;
-  border-radius: 0.45rem;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
   background: rgb(255 255 255 / 0.15);
 }
 
 @media (hover: hover) {
   .sige-vlibras-botao:hover:enabled {
-    background: #115433;
+    filter: brightness(1.08);
+    transform: translateY(-2px);
   }
+  .sige-vlibras-botao:hover:enabled svg { animation: sige-vlibras-aceno 330ms ease-out both; }
 }
+
+.sige-vlibras-botao:active:enabled { transform: scale(.96); }
+@keyframes sige-vlibras-entrada { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+@keyframes sige-vlibras-aceno { 35% { rotate: -10deg; } 70% { rotate: 7deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .sige-vlibras-botao, .sige-vlibras-botao svg { animation: none !important; transition: none; }
+  .sige-vlibras-botao:is(:hover,:active) { transform: none !important; }
+}
+:root.sige-movimento-reduzido .sige-vlibras-botao:is(:hover,:active) { transform: none !important; }
 
 .sige-vlibras-botao:focus-visible {
   outline: 2px solid var(--fundo-modulo);

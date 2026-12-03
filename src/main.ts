@@ -4,13 +4,15 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import { ValidationPipe } from '@nestjs/common';
+import { UnauthorizedException, ValidationPipe } from '@nestjs/common';
 import type { Request, Response, NextFunction } from 'express';
 import { existsSync } from 'node:fs';
 import { join } from 'path';
 
 import { AppModule } from './app.module';
 import { publicAppUrl } from './common/public-app-url';
+import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { UserRole } from './generated/prisma/enums';
 
 function normalizeOrigin(value: string | undefined): string | undefined {
   if (!value) return undefined;
@@ -124,10 +126,27 @@ async function bootstrap() {
   expressApp.get('/manifest.json', (_request: Request, response: Response) => {
     response.sendFile(join(process.cwd(), 'manifest.json'));
   });
-  expressApp.get('/registrations', sendIndex);
   // Only explicit frontend routes; JSON APIs, assets and 404s keep their behavior.
-  expressApp.get(['/entrar', '/cadastro', '/escolher-perfil', '/painel', '/eventos', '/inscricoes', '/participantes', '/certificados', '/relatorios', '/usuarios', '/configuracoes'], sendIndex);
-  expressApp.get(['perfil', 'instituicao', 'seguranca', 'notificacoes', 'aparencia', 'auditoria', 'sobre'].map(section => `/configuracoes/${section}`), sendIndex);
+  expressApp.get(['/entrar', '/cadastro', '/escolher-perfil', '/eventos'], sendIndex);
+  const session = app.get(JwtAuthGuard);
+  const protectPage = (roles?: readonly UserRole[]) => async (request: Request, response: Response, next: NextFunction) => {
+    response.set('Cache-Control', 'private, no-store');
+    try {
+      const user = await session.authenticateRequest(request);
+      if (roles && !roles.includes(user.role)) response.status(403);
+      return sendIndex(request, response, next);
+    } catch (error) {
+      if (error instanceof UnauthorizedException) return response.redirect('/entrar');
+      return next(error);
+    }
+  };
+  const accountPages = ['perfil', 'instituicao', 'seguranca', 'notificacoes', 'aparencia', 'sobre'];
+  expressApp.get([
+    '/painel', '/registrations', '/inscricoes', '/certificados', '/configuracoes',
+    ...accountPages.map(section => `/configuracoes/${section}`),
+  ], protectPage());
+  expressApp.get(['/participantes', '/relatorios'], protectPage([UserRole.ADMIN, UserRole.ORGANIZADOR, UserRole.PROFESSOR]));
+  expressApp.get(['/usuarios', '/configuracoes/auditoria'], protectPage([UserRole.ADMIN]));
   expressApp.get('/validar-certificado', (_request: Request, response: Response) => {
     response.sendFile(join(process.cwd(), 'web', 'certificate-validation.html'));
   });

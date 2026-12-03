@@ -1,18 +1,21 @@
 <section class="module-wrapper fade-in sige-config" aria-labelledby="config-titulo">
   <header class="sige-config__header">
-    <h2 id="config-titulo">Configurações</h2>
-    <p>Gerencie sua conta, suas notificações e a exibição do SIGE IFCE.</p>
+    <span class="sige-config__emblema"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="var(--config-superficie)"/><circle cx="16" cy="17" r="2" fill="var(--config-superficie)"/></svg></span>
+    <div>
+      <h2 id="config-titulo">Configurações</h2>
+      <p>Gerencie sua conta, seus avisos e suas preferências no SIGE IFCE.</p>
+    </div>
   </header>
   <div class="sige-config__layout">
     <div class="sige-config__nav" role="tablist" aria-label="Seções de configurações">
-      <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-geral" aria-controls="config-geral" aria-selected="true">Geral</button>
-      <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-perfil" aria-controls="config-perfil" aria-selected="false" tabindex="-1">Perfil</button>
-      <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-instituicao" aria-controls="config-instituicao" aria-selected="false" tabindex="-1">Instituição</button>
-      <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-seguranca" aria-controls="config-seguranca" aria-selected="false" tabindex="-1">Segurança</button>
-      <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-notificacoes" aria-controls="config-notificacoes" aria-selected="false" tabindex="-1">Notificações</button>
-      <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-aparencia" aria-controls="preferencia-tema-sige" aria-selected="false" tabindex="-1">Aparência</button>
-      <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-auditoria" aria-controls="config-auditoria" aria-selected="false" tabindex="-1" hidden>Auditoria</button>
-      <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-sobre" aria-controls="config-sobre" aria-selected="false" tabindex="-1">Sobre</button>
+      <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-geral" aria-controls="config-geral" aria-selected="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="var(--config-superficie)"/><circle cx="16" cy="17" r="2" fill="var(--config-superficie)"/></svg>Geral</button>
+      <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-perfil" aria-controls="config-perfil" aria-selected="false" tabindex="-1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/></svg>Perfil</button>
+      <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-instituicao" aria-controls="config-instituicao" aria-selected="false" tabindex="-1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6M4 20h16M7 11v6m5-6v6m5-6v6"/></svg>Instituição</button>
+      <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-seguranca" aria-controls="config-seguranca" aria-selected="false" tabindex="-1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-3 7-10V6l-7-3-7 3v5c0 7 7 10 7 10Z"/><path d="m9 12 2 2 4-4"/></svg>Segurança</button>
+      <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-notificacoes" aria-controls="config-notificacoes" aria-selected="false" tabindex="-1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>Notificações</button>
+      <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-aparencia" aria-controls="preferencia-tema-sige" aria-selected="false" tabindex="-1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg>Aparência</button>
+      <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-auditoria" aria-controls="config-auditoria" aria-selected="false" tabindex="-1" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3M8 13h8m-8 4h5"/><rect x="9" y="2" width="6" height="5" rx="1"/></svg>Auditoria</button>
+      <button type="button" class="sige-config__nav-item" role="tab" id="aba-config-sobre" aria-controls="config-sobre" aria-selected="false" tabindex="-1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>Sobre</button>
     </div>
     <div class="sige-config__content">
       <section id="config-geral" class="sige-config__card" role="tabpanel" aria-labelledby="aba-config-geral" tabindex="0">
@@ -53,21 +56,33 @@
         </div>
         <p data-config-login role="status">Verificando sua sessão…</p>
         <div data-config-session hidden>
-          <p class="sige-config__perfil-papel" id="config-perfil-papel"></p>
+          <div class="sige-config__identity" id="config-perfil-identidade" hidden>
+            <span class="sige-config__avatar" id="config-perfil-avatar" aria-hidden="true"></span>
+            <div>
+              <strong id="config-perfil-nome"></strong>
+              <span class="sige-config__perfil-papel" id="config-perfil-papel"></span>
+            </div>
+          </div>
           <p class="sige-config__feedback" id="config-perfil-carregamento" role="status"></p>
           <button type="button" class="sige-config__action" id="config-perfil-recarregar" hidden>Tentar novamente</button>
           <form class="sige-config__form" id="config-editar-perfil" hidden>
-            <div class="sige-config__fields">
-              <label>Nome completo<input name="name" autocomplete="name" required minlength="2" maxlength="100"></label>
-              <label>E-mail da conta<input name="email" type="email" autocomplete="email" readonly></label>
-              <label>Matrícula no SUAP<input name="enrollmentNumber" maxlength="100"></label>
-              <label>Curso<input name="course" maxlength="150"></label>
-              <label>Campus<input name="campus" maxlength="150"></label>
-            </div>
+            <fieldset class="sige-config__group">
+              <legend>Dados pessoais</legend>
+              <div class="sige-config__fields">
+                <label>Nome completo<input name="name" autocomplete="name" required minlength="2" maxlength="100"></label>
+                <label>E-mail da conta<input name="email" type="email" autocomplete="email" readonly></label>
+              </div>
+            </fieldset>
+            <fieldset class="sige-config__group">
+              <legend>Vínculo institucional</legend>
+              <div class="sige-config__fields">
+                <label>Matrícula no SUAP<input name="enrollmentNumber" maxlength="100"></label>
+                <label>Curso<input name="course" maxlength="150"></label>
+                <label>Campus<input name="campus" maxlength="150"></label>
+              </div>
+            </fieldset>
             <div class="sige-config__actions">
               <button type="submit" class="sige-config__action sige-config__action--primary">Salvar dados do perfil</button>
-              <a href="/configuracoes/seguranca" class="sige-config__action" data-config-section="seguranca">Alterar senha</a>
-              <button type="button" class="sige-config__action sige-config__action--danger" data-config-logout>Sair da conta</button>
             </div>
             <p class="sige-config__feedback" id="config-perfil-feedback" role="status"></p>
           </form>
@@ -83,6 +98,10 @@
               <p class="sige-config__feedback" role="status" id="config-email-feedback"></p>
             </form>
           </details>
+          <div class="sige-config__actions sige-config__profile-links">
+            <a href="/configuracoes/seguranca" class="sige-config__action" data-config-section="seguranca"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-3 7-10V6l-7-3-7 3v5c0 7 7 10 7 10Z"/><path d="m9 12 2 2 4-4"/></svg>Alterar senha</a>
+            <button type="button" class="sige-config__action sige-config__action--danger" data-config-logout="perfil"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-8h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/></svg>Sair da conta</button>
+          </div>
         </div>
       </section>
 
@@ -130,6 +149,10 @@
             <button type="button" class="sige-config__action sige-config__action--primary" id="config-solicitar-troca-senha">Enviar link de confirmação</button>
           </div>
           <p id="config-senha-feedback" class="sige-config__feedback" role="status"></p>
+          <details class="sige-config__help">
+            <summary>Não recebeu o link?</summary>
+            <p>Confira o endereço cadastrado em <a href="/configuracoes/perfil" data-config-section="perfil">Perfil</a> e procure a mensagem nas pastas Spam e Lixo eletrônico.</p>
+          </details>
           <div class="sige-config__setting">
             <div><h4>Sessões ativas</h4><p>Encerre o acesso em todos os dispositivos, inclusive neste.</p></div>
             <button type="button" class="sige-config__action sige-config__action--danger" id="config-encerrar-sessoes" data-config-logout>Encerrar todas as sessões</button>
@@ -178,9 +201,9 @@
         </div>
         <fieldset class="sige-config__options">
           <legend>Tema da interface</legend>
-          <label class="sige-config__option"><input type="radio" name="sige-config-theme" value="light"><span><strong>Claro</strong></span></label>
-          <label class="sige-config__option"><input type="radio" name="sige-config-theme" value="dark"><span><strong>Escuro</strong></span></label>
-          <label class="sige-config__option"><input type="radio" name="sige-config-theme" value="auto"><span><strong>Automático</strong><small>Acompanha o dispositivo</small></span></label>
+          <label class="sige-config__option"><span class="sige-config__theme-preview" aria-hidden="true"></span><input type="radio" name="sige-config-theme" value="light"><span><strong>Claro</strong></span></label>
+          <label class="sige-config__option"><span class="sige-config__theme-preview" aria-hidden="true"></span><input type="radio" name="sige-config-theme" value="dark"><span><strong>Escuro</strong></span></label>
+          <label class="sige-config__option"><span class="sige-config__theme-preview" aria-hidden="true"></span><input type="radio" name="sige-config-theme" value="auto"><span><strong>Automático</strong><small>Acompanha o dispositivo</small></span></label>
         </fieldset>
         <div class="sige-config__form sige-config__appearance">
           <label>Tamanho do texto
@@ -276,11 +299,12 @@
     </div>
   </div>
   <dialog id="config-dialogo-sessoes" class="sige-config__dialog" aria-labelledby="config-dialogo-titulo" aria-describedby="config-dialogo-descricao">
+    <span class="sige-config__dialog-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-8h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/></svg></span>
     <h4 id="config-dialogo-titulo">Encerrar todas as sessões?</h4>
     <p id="config-dialogo-descricao">Você terá que entrar novamente para acessar o SIGE IFCE.</p>
     <div class="sige-config__actions">
       <button type="button" class="sige-config__action" data-config-cancel-logout autofocus>Cancelar</button>
-      <button type="button" class="sige-config__action sige-config__action--danger" data-config-confirm-logout>Encerrar sessões</button>
+      <button type="button" class="sige-config__action sige-config__action--danger-solid" data-config-confirm-logout>Encerrar sessões</button>
     </div>
     <p id="config-seguranca-feedback" class="sige-config__feedback" role="status"></p>
   </dialog>

@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, ServiceUnavailableException, UnprocessableEntityException } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../../database/prisma.service';
@@ -6,7 +6,7 @@ import type { Prisma } from '../../generated/prisma/client';
 import { publicAccountUrl } from '../../common/public-app-url';
 import { ResetPasswordDto } from './dto/password-recovery.dto';
 import { renderPasswordRecoveryEmail } from './password-recovery.email';
-import { sendAccountEmail } from '../../common/account-mail.sender';
+import { sendAccountEmail, TEST_DELIVERY_RESTRICTED } from '../../common/account-mail.sender';
 
 const REQUEST_MESSAGE = 'Se o e-mail estiver cadastrado e ativo, você receberá um link para redefinir sua senha.';
 const INVALID_LINK = 'Este link é inválido, expirou ou já foi utilizado. Solicite um novo link.';
@@ -38,6 +38,7 @@ export class PasswordRecoveryService {
       this.logProcessingFailure();
       return 'failed';
     });
+    if (state === 'restricted') throw new UnprocessableEntityException(TEST_DELIVERY_RESTRICTED);
     if (state === 'failed') throw new ServiceUnavailableException('Não foi possível enviar o link agora.');
     const message = state === 'sent'
       ? 'Link solicitado. Confira o e-mail cadastrado na sua conta.'
@@ -110,7 +111,7 @@ export class PasswordRecoveryService {
     }
     this.logger.warn(`Resend recusou o envio do link de recuperação (HTTP ${send.status}).`);
     await this.prisma.passwordResetToken.deleteMany({ where: { userId: user.id, tokenHash } });
-    return 'failed';
+    return send.restrictedRecipient ? 'restricted' : 'failed';
   }
 
   async reset(dto: ResetPasswordDto) {

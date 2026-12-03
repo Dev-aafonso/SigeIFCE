@@ -16,7 +16,7 @@ const INICIALIZADORES = Object.freeze({
   config: "inicializarModuloConfig",
 });
 const TITULOS = Object.freeze({ auth: 'Acesso', dashboard: 'Painel', events: 'Eventos', registrations: 'Inscrições', participants: 'Participantes', certificates: 'Certificados', reports: 'Relatórios', users: 'Usuários', config: 'Configurações' });
-const MODULOS_RESTRITOS = new Set(['participants', 'reports', 'users', 'config']);
+const MODULOS_PUBLICOS = new Set(['auth', 'events']);
 
 class Router {
   constructor() {
@@ -65,17 +65,14 @@ class Router {
     if (this.chaveAtual === chave) return this.carregamentoAtual ?? Promise.resolve();
     const anterior = this.chaveAtual;
     this.chaveAtual = chave;
-    if (rota.module === 'config' && anterior?.startsWith('/configuracoes') &&
-        this.areaConteudo.querySelector('.sige-config[data-initialized]')) {
-      document.dispatchEvent(new CustomEvent('sige:config-section', { detail: rota.component }));
-      return Promise.resolve();
-    }
-    const trabalho = this.carregarModulo(rota);
+    const trocarSecao = rota.module === 'config' && anterior?.startsWith('/configuracoes') &&
+      this.areaConteudo.querySelector('.sige-config[data-initialized]');
+    const trabalho = this.carregarModulo(rota, trocarSecao);
     this.carregamentoAtual = trabalho;
     return trabalho;
   }
 
-  async carregarModulo(rota) {
+  async carregarModulo(rota, trocarSecao) {
     const { module: modulo, component: componente } = rota;
     const sequencia = ++this.sequenciaNavegacao;
     ++this.sequenciaAuth;
@@ -88,15 +85,20 @@ class Router {
     this.areaConteudo.setAttribute('aria-busy', 'true');
     if (modulo !== "auth") this.atualizarBotaoAtivo(modulo);
     const pasta = modulo === "dashboard" ? "Dashboard" : modulo;
-    if (["auth", "dashboard", "events", "users"].includes(modulo)) {
+    if (["auth", "dashboard", "events", "users", "config"].includes(modulo)) {
       this.carregarCSS(`/web/views/modules/${pasta}/${modulo}.css`);
     }
 
     try {
-      if (MODULOS_RESTRITOS.has(modulo)) {
+      if (!MODULOS_PUBLICOS.has(modulo)) {
         const sessao = await obterSessao();
         if (!atual()) return;
-        const permitido = sessao ? canAccessModule(sessao.role, modulo) : modulo === 'config';
+        if (!sessao) {
+          history.replaceState({ module: 'auth' }, '', '/entrar');
+          return this.carregarLocalizacao();
+        }
+        const permitido = canAccessModule(sessao.role, modulo) &&
+          (modulo !== 'config' || componente !== 'auditoria' || sessao.role === 'ADMIN');
         if (!permitido) {
           this.areaConteudo.innerHTML = `
             <section class="module-wrapper">
@@ -107,6 +109,10 @@ class Router {
           this.areaConteudo.querySelector('h2').focus();
           return;
         }
+      }
+      if (trocarSecao) {
+        document.dispatchEvent(new CustomEvent('sige:config-section', { detail: componente }));
+        return;
       }
       let html = this.cacheModulos.get(modulo);
       if (html === undefined) {
