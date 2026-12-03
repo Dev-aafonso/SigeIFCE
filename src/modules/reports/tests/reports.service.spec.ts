@@ -127,3 +127,31 @@ describe('Relatórios de inscrições e presença', () => {
     await expect(reports.getReport('toString', professor, {})).rejects.toMatchObject({ status: 400 });
   });
 });
+
+describe('PDF administrativo', () => {
+  const administrator = { id: 'admin-qa', role: UserRole.ADMIN };
+
+  it('gera um PDF de uma página quando os filtros não encontram registros', async () => {
+    const reports = new ReportsService({ event: { findMany: async () => [] } } as unknown as PrismaService);
+    const report = await reports.getReport('events', administrator, { actionId: 'acao-qa' });
+    const pdf = (await reports.createPdf(report)).toString('latin1');
+    expect(pdf).toMatch(/^%PDF-/);
+    expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(1);
+    expect(pdf.trimEnd()).toMatch(/%%EOF$/);
+  });
+
+  it('pagina um relatório com célula extensa sem truncar a geração', async () => {
+    const now = new Date('2026-12-03T12:00:00Z');
+    const rows = [{
+      validationCode: 'codigo-de-teste', scope: 'EVENT', certifiedMinutes: 120, attendancePercent: 100,
+      issuedAt: now, revokedAt: null, user: { name: 'Participante QA', email: 'pessoa@example.test' },
+      event: { title: 'Programação e frequência do evento. '.repeat(220) }, action: null,
+    }];
+    const reports = new ReportsService({ certificate: { findMany: async () => rows } } as unknown as PrismaService);
+    const report = await reports.getReport('certificates', administrator, { eventId: 'evento-qa' });
+    const pdf = (await reports.createPdf(report)).toString('latin1');
+    expect(pdf).toMatch(/^%PDF-/);
+    expect(pdf.match(/\/Type \/Page\b/g)?.length).toBeGreaterThan(1);
+    expect(pdf.trimEnd()).toMatch(/%%EOF$/);
+  });
+});
