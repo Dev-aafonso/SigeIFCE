@@ -1126,7 +1126,7 @@ import { placeholderForFile, safeCoverUrl, showProgressiveCover } from "../../..
     detailsButton.className = "botao-detalhes-evento";
     detailsButton.dataset.eventAction = "open-event-details";
     detailsButton.dataset.value = String(event.id);
-    detailsButton.setAttribute("aria-label", `Ver detalhes de ${event.title || "evento"}`);
+    detailsButton.setAttribute("aria-label", `Ver evento: ${event.title || "Evento sem título"}`);
     detailsButton.setAttribute("aria-haspopup", "dialog");
     detailsButton.setAttribute("aria-controls", "dialog-detalhes-evento");
     detailsButton.textContent = "Ver evento";
@@ -1763,7 +1763,7 @@ import { placeholderForFile, safeCoverUrl, showProgressiveCover } from "../../..
         button.textContent = "Gerenciar evento";
         button.removeAttribute("aria-controls");
         button.removeAttribute("aria-haspopup");
-        button.setAttribute("aria-label", `Gerenciar ${draft.title}`);
+        button.setAttribute("aria-label", `Gerenciar evento: ${draft.title}`);
         return card;
       }));
       state.textContent = drafts.length ? `${drafts.length} rascunho(s).` : "Nenhum evento em rascunho.";

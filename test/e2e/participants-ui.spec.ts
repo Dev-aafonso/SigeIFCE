@@ -26,7 +26,13 @@ test('lista de chamada carrega participantes, filtra e registra presença com co
   await expect(page.locator('#lista-participantes')).toContainText('<script>alert(1)</script>');
   await expect(page.locator('#lista-participantes script')).toHaveCount(0);
   await expect(page.locator('#total-ausentes-presenca')).toHaveText('1 ausentes');
-  await page.locator('#lista-participantes button').click();
+  const tableRegion = page.getByRole('region', { name: 'Tabela da lista de chamada', exact: true });
+  await tableRegion.focus();
+  await expect(tableRegion).toBeFocused();
+  await page.keyboard.press('Tab');
+  const attendance = tableRegion.getByRole('button', { name: 'Registrar presença' });
+  await expect(attendance).toBeFocused();
+  await attendance.press('Enter');
   await expect(page.locator('#dialog-confirmar-presenca')).toBeVisible();
   await page.getByTestId('confirm-attendance').click();
   await expect(page.locator('#total-presentes-presenca')).toHaveText('1 presentes');

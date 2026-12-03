@@ -55,7 +55,7 @@ test.describe('Navegação real da SPA', () => {
     await expect(page.getByRole('tab', { name: 'Sobre' })).toBeFocused();
     await page.keyboard.press('Home');
     await expect(tab).toBeFocused();
-    await page.getByRole('link', { name: 'Abrir perfil do usuário' }).focus();
+    await page.getByRole('link', { name: 'Minha conta' }).focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/configuracoes\/perfil$/);
     await expect(page.getByRole('tab', { name: 'Perfil', exact: true })).toHaveAttribute('aria-selected', 'true');

@@ -20,6 +20,7 @@ import { EventQueryDto } from './dto/event-query.dto';
 import { effectiveEventStatus, validateEventRules } from './event-rules';
 import { isTransactionConflict } from '../../common/transaction-conflict';
 import { promoteWaitingEntries } from '../registrations/waitlist-policy';
+import { PUBLIC_EVENT_STATUSES, readPublicEventPage } from './public-event-page';
 
 type AuthUser = { id?: string; sub?: string; role: UserRole };
 
@@ -273,7 +274,7 @@ export class EventsService {
 
     if (
       query.status &&
-      ![EventStatus.PUBLICADO, EventStatus.EM_ANDAMENTO, EventStatus.ENCERRADO].includes(query.status as never)
+      !PUBLIC_EVENT_STATUSES.includes(query.status)
     ) {
       throw new BadRequestException(
         'A consulta pÃºblica aceita somente o status PUBLICADO.',
@@ -298,7 +299,7 @@ export class EventsService {
 
     const active = [EventStatus.PUBLICADO, EventStatus.EM_ANDAMENTO];
     const where: Prisma.EventWhereInput = {
-      status: { in: [...active, EventStatus.ENCERRADO] },
+      status: { in: PUBLIC_EVENT_STATUSES },
     };
     // Filter by the effective status even between background lifecycle updates.
     if (query.status === EventStatus.ENCERRADO) {
@@ -378,6 +379,8 @@ export class EventsService {
         }) : [];
         return [[...own, ...other], allCount] as const;
       }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+    } else if (!query.status && !query.title?.trim() && !from && !to) {
+      [data, total] = await readPublicEventPage(this.prisma, offset, limit);
     } else {
       [data, total] = await this.prisma.$transaction([
         this.prisma.event.findMany({ where, include, orderBy, skip: offset, take: limit }),

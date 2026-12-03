@@ -22,13 +22,13 @@ test('o sino atualiza o contador e permite marcar avisos pelo teclado', async ({
   await page.goto('/eventos');
   const bell = page.locator('#botao-notificacoes');
   const panel = page.getByRole('region', { name: 'Notificações' });
-  await expect(bell).toHaveAccessibleName('Notificações (2 não lidas)');
+  await expect(bell).toHaveAccessibleName('Notificações 2 não lidas');
   await bell.press('Enter');
   await expect(panel.getByRole('heading', { name: 'Notificações' })).toBeFocused();
   await expect(bell).toHaveAttribute('aria-expanded', 'true');
   await panel.getByLabel('Somente não lidas').check();
   await panel.getByRole('button', { name: 'Marcar como lida', exact: true }).first().press('Space');
-  await expect(bell).toHaveAccessibleName('Notificações (1 não lida)');
+  await expect(bell).toHaveAccessibleName('Notificações 1 não lida');
   await expect(panel.getByRole('link', { name: 'Inscrição confirmada na oficina' })).toBeHidden();
   await expect(panel.getByRole('link', { name: 'Certificado disponível' })).toHaveAttribute('href', '/certificados');
   await panel.getByRole('button', { name: 'Marcar todas como lidas' }).press('Enter');

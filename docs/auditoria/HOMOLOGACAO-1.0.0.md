@@ -23,10 +23,19 @@
 | Latência p95 de `/events?page=1&limit=10` | 1.330 ms | Render, 20 chamadas após aquecimento |
 | Ensaio de restauração | Dados fictícios e as 19 migrações originais preservados. A 20ª migração foi aplicada e suas restrições foram verificadas. | PostgreSQL local isolado |
 
+## Validação de 3 de dezembro de 2026
+
+- O catálogo público sem filtros passou a carregar a página, o total e as relações em um comando SQL. A regressão HTTP verificou que a resposta mantém os dados da consulta filtrada, esconde rascunhos e informa o total mesmo em uma página vazia.
+- O ensaio local alternou 32 leituras da consulta anterior e 32 da candidata em um banco com 60 eventos e 360 ações fictícias. A consulta passou de seis comandos para um. No segundo ensaio, o p95 no banco local passou de 7,69 ms para 4,46 ms.
+- Antes de publicar a candidata, o catálogo em produção mediu 1.223,5 ms de mediana e 2.229,4 ms de p95 em 15 chamadas após aquecimento. A rota `/health` mediu 327,2 ms de mediana e 473,0 ms de p95 no mesmo protocolo. A comparação após o deploy deve usar os mesmos endpoints e a mesma metodologia.
+- A auditoria axe-core 4.14.1 detectou violações em 29 de 36 avaliações. Após corrigir contraste, nomes acessíveis e foco da tabela de chamada, os 36 casos avaliados em desktop ficaram sem violações automatizadas. As avaliações cobriram telas públicas e os perfis aluno, professor, organizador e administrador nos dois temas. A validação manual com leitor de tela e a avaliação dos demais estados continuam pendentes. [Regras e referências do axe-core](https://www.deque.com/axe/core-documentation/api-documentation/)
+- A regressão passou em 50 testes de navegador, 26 de integração no PostgreSQL e 24 do frontend. As dependências de produção continuaram sem alertas no relatório do npm.
+- A suíte do Jest passou em 232 testes. A cobertura de linhas do backend subiu de 56,43% para 65,13%. Os novos cenários cobrem sessões, auditoria administrativa, fila de espera, relatórios e indicadores do painel.
+
 ## Pendências do lançamento
 
 1. Verificar no Resend um domínio sob controle da instituição. Validar a recuperação e a troca de e-mail em um ambiente de homologação com contas de dois provedores. O remetente `onboarding@resend.dev` só envia para o e-mail cadastrado na conta do Resend. [Restrição do remetente de teste](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)
 2. Validar a recuperação do banco Neon em uma branch isolada a partir de um ponto anterior ao deploy. Conferir o histórico de migrações e contagens dos registros. Testar a nova migração em uma segunda branch descartável criada a partir da primeira. [Criação de branch com os dados de um ponto no tempo](https://neon.com/docs/manage/branches#create-a-branch)
 3. Aumentar a cobertura de testes do backend até a meta. Repetir a medição do catálogo com dados representativos e conexões aquecidas. Medir a duração dos comandos do Prisma separadamente para investigar o p95 acima de 500 ms.
-4. Homologar os fluxos críticos com os perfis participantes e administrativos. Verificar teclado e leitor de tela nas páginas relevantes. As notas Lighthouse cobrem as duas páginas medidas.
+4. Homologar os fluxos críticos com os perfis participantes e administrativos. Verificar leitor de tela e estados dinâmicos nas páginas relevantes. Revisar, em cópia isolada, os conflitos históricos de inscrição registrados como QA-011 na auditoria inicial.
 5. Depois da homologação, integrar as alterações, validar o deploy no Render e publicar a versão `v1.0.0` com as notas de lançamento.

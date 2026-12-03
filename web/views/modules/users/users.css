@@ -2,7 +2,7 @@
 .cabecalho-usuarios { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; margin-bottom:1.75rem; }
 .cabecalho-usuarios h2 { margin:0; font-size:clamp(1.5rem, 2vw, 1.8rem); color:var(--texto-claro); }
 .cabecalho-usuarios p { margin:.45rem 0 0; color:var(--texto-suave); font-size:.9rem; }
-.botao-atualizar-usuarios,.botao-salvar-papel { background:var(--ativo-borda); border:1px solid var(--ativo-borda); color:white; border-radius:8px; padding:.65rem 1rem; font-weight:600; cursor:pointer; }
+.botao-atualizar-usuarios,.botao-salvar-papel { background:var(--fundo-botao-primario); border:1px solid var(--ativo-borda); color:white; border-radius:8px; padding:.65rem 1rem; font-weight:600; cursor:pointer; }
 .botao-atualizar-usuarios:disabled,.botao-salvar-papel:disabled,.botao-icone-usuario:disabled { opacity:.45; cursor:not-allowed; }
 .mensagem-usuarios { margin:0 0 .75rem; color:var(--texto-suave); font-size:.875rem; }
 .mensagem-usuarios:empty { display:none; }
@@ -26,7 +26,7 @@
 .identidade-usuario div span { color:var(--texto-suave); font-size:.8rem; margin-top:.2rem; }
 .avatar-usuario { display:grid; place-items:center; flex:none; width:40px; height:40px; border-radius:50%; background:light-dark(#eaf6ee,#183d2b); color:light-dark(#08792f,#86efac); font-size:.75rem; font-weight:700; }
 .avatar-usuario[data-role="ADMIN"] { background:light-dark(#fcebec,#4b242c); color:light-dark(#bd1b28,#fca5a5); }
-.avatar-usuario[data-role="ORGANIZADOR"] { background:light-dark(#fff8e6,#4b3d1d); color:light-dark(#b85f00,#fcd34d); }
+.avatar-usuario[data-role="ORGANIZADOR"] { background:light-dark(#fff8e6,#4b3d1d); color:light-dark(#984c00,#fcd34d); }
 .avatar-usuario[data-role="PROFESSOR"] { background:light-dark(#eaf5fe,#203d59); color:light-dark(#1d4ed8,#93c5fd); }
 .etiqueta-perfil-usuario,.etiqueta-status-usuario { display:inline-flex; width:fit-content; align-items:center; border-radius:999px; padding:.25rem .6rem; background:light-dark(#f1f3f6,#334155); color:var(--texto-principal); font-size:.8rem; line-height:1.25; }
 .etiqueta-perfil-usuario[data-role="ADMIN"] { background:light-dark(#fcebec,#51232c); color:light-dark(#b91c1c,#fca5a5); }

@@ -12,6 +12,7 @@
   --texto-suave: light-dark(#64748b, #94a3b8);
 
   --botao-hover: light-dark(#f1f5f9, #334155);
+  --fundo-botao-primario: light-dark(#00843d, #0b6339);
 
   --ativo-fundo: light-dark(#ecfdf5, rgba(16, 185, 129, 0.12));
   --ativo-borda: light-dark(#159447, #159447);

@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 import { PrismaService } from '../../../database/prisma.service';
 import { ReportsService } from '../reports.service';
 
@@ -75,5 +75,55 @@ describe('Escopo do professor', () => {
     const prisma = { event: { findMany: async (value: unknown) => { query = value; return []; } } } as unknown as PrismaService;
     await new ReportsService(prisma).getReport('events', {id:'prof1', role:UserRole.PROFESSOR}, {});
     expect(query).toMatchObject({ where: { organizerId: 'prof1' } });
+  });
+});
+
+describe('Relatórios de inscrições e presença', () => {
+  const professor = { id: 'prof-1', role: UserRole.PROFESSOR };
+  const createdAt = new Date('2026-10-08T13:00:00.000Z');
+  const participant = {
+    user: { name: 'Participante de teste', email: 'participante@example.test' },
+    action: { title: 'Oficina', event: { title: 'Semana do IFCE' } },
+    createdAt,
+  };
+
+  it('distingue registros cancelados nas inscrições e preserva o escopo do professor', async () => {
+    const findMany = jest.fn(async () => [
+      { ...participant, status: 'ACTIVE', cancelledAt: null },
+      { ...participant, status: 'CANCELLED', cancelledAt: createdAt },
+    ]);
+    const reports = new ReportsService({ registration: { findMany } } as unknown as PrismaService);
+    const result = await reports.getReport('registrations', professor, { eventId: 'evento-1' });
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { action: { is: { event: { is: expect.objectContaining({ id: 'evento-1', organizerId: professor.id }) } } } },
+    }));
+    expect(result.rows).toMatchObject([
+      { Participante: participant.user.name, Evento: participant.action.event.title, 'Status da inscrição': 'Ativa', 'Data do cancelamento': null },
+      { Participante: participant.user.name, 'Status da inscrição': 'Cancelada', 'Data do cancelamento': expect.any(String) },
+    ]);
+    expect((await reports.createCsv(result)).toString('utf8')).toContain('Cancelada');
+  });
+
+  it('informa ausência sem data de presença e filtra apenas inscrições ativas', async () => {
+    const findMany = jest.fn(async () => [
+      { ...participant, presence: null },
+      { ...participant, presence: { registeredAt: createdAt } },
+    ]);
+    const reports = new ReportsService({ registration: { findMany } } as unknown as PrismaService);
+    const result = await reports.getReport('attendance', professor, { actionId: 'acao-1' });
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { status: 'ACTIVE', action: { is: expect.objectContaining({ id: 'acao-1' }) } },
+    }));
+    expect(result.rows).toMatchObject([
+      { Situação: 'AUSENTE', 'Data da presença': null },
+      { Situação: 'PRESENTE', 'Data da presença': expect.any(String) },
+    ]);
+  });
+
+  it('bloqueia exportação por aluno e tipo de relatório inválido antes da consulta', async () => {
+    const reports = new ReportsService({} as PrismaService);
+    await expect(reports.getReport('attendance', { id: 'aluno', role: UserRole.ALUNO }, {}))
+      .rejects.toMatchObject({ status: 403 });
+    await expect(reports.getReport('toString', professor, {})).rejects.toMatchObject({ status: 400 });
   });
 });
