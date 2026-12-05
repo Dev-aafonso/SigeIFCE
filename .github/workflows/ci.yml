@@ -51,13 +51,15 @@ jobs:
         run: npm run test:frontend
 
       - name: Unit tests and backend coverage
-        run: npm run test:cov -- --runInBand --coverageReporters=text-summary --coverageReporters=json-summary
+        run: npm run test:cov -- --runInBand --coverageReporters=text-summary --coverageReporters=json-summary --coverageReporters=json
 
       - name: Upload coverage summary
         uses: actions/upload-artifact@v4
         with:
           name: backend-coverage
-          path: coverage/coverage-summary.json
+          path: |
+            coverage/coverage-summary.json
+            coverage/coverage-final.json
 
   integration:
     runs-on: ubuntu-latest
@@ -98,7 +100,37 @@ jobs:
           MOCK_MODE=false
           EOF
       - name: Run isolated HTTP integration flows
-        run: npm run test:backend-flows
+        run: npm run test:backend-flows -- --coverage
+      - name: Upload HTTP coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: http-coverage
+          path: coverage/http/coverage-final.json
+
+  coverage:
+    runs-on: ubuntu-latest
+    needs: [build, integration]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: backend-coverage
+          path: coverage
+      - uses: actions/download-artifact@v4
+        with:
+          name: http-coverage
+          path: coverage/http
+      - run: node test/support/combined-coverage.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-combined-coverage
+          path: coverage/combined.json
 
   browser:
     runs-on: ubuntu-latest

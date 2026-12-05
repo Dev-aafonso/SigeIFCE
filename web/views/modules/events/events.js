@@ -5,7 +5,7 @@ import {
   buildEventPayload,
 } from "../../../shared/core/event-validation.mjs";
 import { renderEventSuggestions, bindEventLookup, bindEventSuggestionDismissal } from "../../../shared/core/event-suggestions.mjs";
-import { placeholderForFile, safeCoverUrl, showProgressiveCover } from "../../../shared/core/progressive-cover.mjs";
+import { compactJpegCover, placeholderForFile, safeCoverUrl, showProgressiveCover } from "../../../shared/core/progressive-cover.mjs";
 
 (() => {
   const PAGE_SIZE = 20;
@@ -273,8 +273,9 @@ import { placeholderForFile, safeCoverUrl, showProgressiveCover } from "../../..
     const validation = validateCoverImage(file);
     if (validation) throw new Error(validation);
     const data = new FormData();
-    data.append("cover", file);
-    const placeholder = await placeholderForFile(file);
+    const cover = await compactJpegCover(file);
+    data.append("cover", cover);
+    const placeholder = await placeholderForFile(cover);
     if (placeholder) data.append("placeholder", placeholder);
     await api(`${EVENTS_API}/${encodeURIComponent(eventId)}/cover`, { method: "POST", body: data });
   }

@@ -24,6 +24,7 @@ const RUN_ID = `${new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)}
 const DB_NAME = `sige_s10_test_${RUN_ID.toLowerCase()}`;
 const EVENT_TITLE = `SIGE Sprint10 Integration ${RUN_ID}`;
 const LOG_PATH = path.join(os.tmpdir(), `sige-s10-test-server-${RUN_ID}.log`);
+const measureCoverage = process.argv.includes('--coverage');
 let createdDb = false;
 let server;
 let serverLogFd;
@@ -109,6 +110,31 @@ async function stopServer() {
     try { fs.closeSync(serverLogFd); } catch {}
     serverLogFd = undefined;
   }
+}
+
+async function reportHttpCoverage(directory) {
+  await new Promise((resolve, reject) => {
+    const finish = error => {
+      clearTimeout(timeout);
+      server.off('message', onMessage);
+      server.off('exit', onExit);
+      if (error) reject(error);
+      else resolve();
+    };
+    const onMessage = message => { if (message === 'http-coverage-collected') finish(); };
+    const onExit = () => finish(new Error('Servidor encerrou antes de coletar cobertura HTTP.'));
+    const timeout = setTimeout(() => finish(new Error('Tempo de coleta de cobertura HTTP excedido.')), 5000);
+    server.on('message', onMessage);
+    server.once('exit', onExit);
+    server.send('collect-http-coverage', error => { if (error) finish(error); });
+  });
+  const result = spawnSync(process.execPath, [
+    require.resolve('c8/bin/c8.js'), 'report', '--temp-directory', directory, '--reporter=json',
+    '--reports-dir', 'coverage/http', '--include=src/**/*.ts', '--exclude=src/generated/**',
+    '--exclude-after-remap', '--extension=.ts',
+  ], { cwd: ROOT, stdio: 'inherit', windowsHide: true });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error('Não foi possível gerar o relatório de cobertura HTTP.');
 }
 async function cleanCertificateFiles(databaseUrl) {
   const client = new Client({ connectionString: databaseUrl });
@@ -254,10 +280,16 @@ async function dropDatabase() {
       }
     }
     console.log('Entry point compilado: ' + path.relative(ROOT, entryPoint));
-    server = spawn(process.execPath, [entryPoint], {
+    const coverageRoot = path.join(ROOT, 'coverage');
+    if (measureCoverage) fs.mkdirSync(coverageRoot, { recursive: true });
+    const coverageDirectory = measureCoverage ? fs.mkdtempSync(path.join(coverageRoot, 'http-v8-')) : null;
+    const serverArgs = coverageDirectory
+      ? ['--require', path.join(__dirname, 'http-coverage.cjs'), entryPoint]
+      : [entryPoint];
+    server = spawn(process.execPath, serverArgs, {
       cwd: ROOT,
-      env: runEnv,
-      stdio: ['ignore', serverLogFd, serverLogFd],
+      env: coverageDirectory ? { ...runEnv, NODE_V8_COVERAGE: coverageDirectory } : runEnv,
+      stdio: coverageDirectory ? ['ignore', serverLogFd, serverLogFd, 'ipc'] : ['ignore', serverLogFd, serverLogFd],
       windowsHide: true,
     });
     server.on('error', (error) => {
@@ -314,6 +346,7 @@ async function dropDatabase() {
         else reject(new Error('Testes HTTP falharam com codigo ' + code));
       });
     });
+    if (coverageDirectory) await reportHttpCoverage(coverageDirectory);
     exitStatus = 0;
     console.log('\nFluxos de backend concluidos sem falhas.');
   } catch (error) {

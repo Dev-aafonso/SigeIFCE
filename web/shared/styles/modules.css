@@ -71,7 +71,7 @@
 :where(.campo-pesquisa-inscricao,.campo-filtro-inscricao,.campo-filtro-participantes,.campo-certificado,.campo-relatorio) {display:grid;gap:.4rem;min-width:12rem;flex:1 1 12rem;font-size:.85rem;font-weight:600;color:var(--texto-principal);}
 :where(.campo-pesquisa-inscricao,.campo-evento-participantes,.campo-evento-relatorio,.campo-certificado) {flex:2 1 18rem;}
 :where(.tabela-inscricoes-wrapper,.tabela-relatorios-wrapper,.tabela-participantes-wrapper,.tabela-usuarios-conteiner) {width:100%;overflow-x:auto;border-radius:10px;border:1px solid var(--cor-divisor);}
-.tabela-inscricoes-wrapper[tabindex="0"]:focus-visible { outline:2px solid var(--anel-foco); outline-offset:2px; }
+:is(.tabela-inscricoes-wrapper,.tabela-relatorios-wrapper)[tabindex="0"]:focus-visible { outline:2px solid var(--anel-foco); outline-offset:2px; }
 :where(.tabela-inscricoes,.tabela-participantes,.tabela-relatorios) {border-collapse:collapse;width:100%;min-width:660px;text-align:left;font-size:.88rem;color:var(--texto-principal);}
 :where(.tabela-inscricoes,.tabela-participantes,.tabela-relatorios) th {background:var(--botao-hover);color:var(--texto-claro);font-weight:700;white-space:nowrap;}
 :where(.tabela-inscricoes,.tabela-participantes,.tabela-relatorios) :where(th,td) {padding:.9rem 1rem;border-bottom:1px solid var(--cor-divisor);vertical-align:middle;}

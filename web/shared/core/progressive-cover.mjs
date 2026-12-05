@@ -63,6 +63,32 @@ export function placeholderForFile(file) {
   return filePlaceholders.get(file);
 }
 
+export async function compactJpegCover(file) {
+  if (file.type !== 'image/jpeg' || file.size <= 256 * 1024) return file;
+
+  try {
+    const bitmap = await createImageBitmap(file);
+    try {
+      const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext('2d', { alpha: false });
+      if (!context) return file;
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const compact = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .84));
+      return compact?.type === 'image/jpeg' && compact.size < file.size
+        ? new File([compact], file.name, { type: 'image/jpeg' })
+        : file;
+    } finally {
+      bitmap.close();
+    }
+  } catch {
+    // Browsers without a compatible decoder can still use the normal upload.
+    return file;
+  }
+}
+
 export function showProgressiveCover(frame, url, providedPlaceholder) {
   const image = frame.querySelector('img');
   bindings.get(frame)?.abort();
