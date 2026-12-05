@@ -112,6 +112,36 @@ test('o botão da ação cabe em uma linha no desktop e ocupa a largura do cart�
   expect(mobile!.width).toBeCloseTo(container!.width, 0);
 });
 
+test('compacta uma capa JPEG grande preservando a proporção', async ({ page }) => {
+  await page.goto('/eventos');
+  const sizes = await page.evaluate(async () => {
+    const modulePath = '/web/shared/core/progressive-cover.mjs';
+    const { compactJpegCover } = await import(modulePath);
+    const canvas = document.createElement('canvas');
+    canvas.width = 2048;
+    canvas.height = 1024;
+    const context = canvas.getContext('2d')!;
+    const image = context.createImageData(canvas.width, canvas.height);
+    let seed = 42;
+    for (let offset = 0; offset < image.data.length; offset += 4) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      image.data[offset] = image.data[offset + 1] = image.data[offset + 2] = seed >>> 24;
+      image.data[offset + 3] = 255;
+    }
+    context.putImageData(image, 0, 0);
+    const jpeg = await new Promise<Blob>(resolve => canvas.toBlob(blob => resolve(blob!), 'image/jpeg', .96));
+    const original = new File([jpeg], 'capa.jpg', { type: 'image/jpeg' });
+    const compact = await compactJpegCover(original);
+    const bitmap = await createImageBitmap(compact);
+    const result = { original: original.size, compact: compact.size, width: bitmap.width, height: bitmap.height };
+    bitmap.close();
+    return result;
+  });
+  expect(sizes.original).toBeGreaterThan(256 * 1024);
+  expect(sizes.compact).toBeLessThan(sizes.original);
+  expect([sizes.width, sizes.height]).toEqual([1600, 800]);
+});
+
 test('capas de eventos preenchem minicards e diálogos sem depender da dimensão original', async ({ page }) => {
   const covers = [
     { id: 'quadrada', width: 512, height: 512 },

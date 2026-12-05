@@ -2,7 +2,7 @@
 
 ## Requisitos
 
-- Node.js 22 ou versao compativel com as dependencias do projeto.
+- Node.js 24, versao usada no GitHub Actions e na imagem Docker.
 - npm.
 - PostgreSQL para execucao local.
 - Docker Desktop com Docker Compose para executar os contêineres.
@@ -90,8 +90,51 @@ npm run test:integration
 npm run test:e2e
 ```
 
-O teste `npm run test:backend-flows` cria um banco descartavel e exige a branch
-`feature/SPRINT10-12`. Leia as protecoes do script antes da execucao.
+O teste `npm run test:backend-flows` exige uma das branches autorizadas pelo
+runner, incluindo `main` e `qa/*`, e cria um banco PostgreSQL descartável local.
+
+### Cobertura combinada do backend
+
+No GitHub Actions, o job **coverage** combina as linhas cobertas pelo Jest com
+as linhas adicionais exercitadas pelo servidor durante os testes HTTP. O
+relatório usa as linhas medidas pelo Jest como denominador e exige 85%.
+
+```powershell
+npm run test:cov -- --runInBand --coverageReporters=json
+npm run test:backend-flows -- --coverage
+node test/support/combined-coverage.cjs
+```
+
+### Disponibilidade no Render
+
+A verificação **Disponibilidade do SIGE IFCE** consulta a saúde, o catálogo e
+as rotas de perfil e validação de certificados duas vezes por dia após entrar
+na branch principal. A execução falha quando uma resposta pública esperada
+deixa de funcionar. Para receber alertas, habilite as notificações de falha do
+GitHub Actions na conta responsável. [Notificações de workflows agendados](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs)
+
+```powershell
+node test/support/production-smoke.cjs --benchmark
+```
+
+O benchmark registra a primeira chamada à saúde separadamente e mede 15
+respostas de cada rota depois do aquecimento. Compare amostras tomadas com o
+mesmo procedimento e considere a localização da medição.
+
+### Espaço e restauração no Neon
+
+Compare a categoria mostrada em **Usage** com a ocupação SQL. A consulta
+[diagnostico-neon.sql](../prisma/qa/diagnostico-neon.sql) lista os maiores
+objetos do banco atual e conta os conflitos de horário sem mostrar dados de
+participantes. Rode no SQL Editor da branch confirmada, em leitura. A consulta
+mede o banco atual. Para uso de todas as branches, computação e retenção de
+histórico, consulte o painel. [Gerenciamento de branches no Neon](https://neon.com/docs/manage/branches)
+
+Ensaie a restauração a partir de um ponto válido em uma cópia isolada. Verifique
+contagens, o histórico das migrações e os fluxos críticos antes de mexer na
+branch ativa. Se a cota impedir criar uma branch, use um backup autorizado e
+uma instância PostgreSQL isolada. Preserve as cópias de recuperação até
+verificar outro backup e sua restauração.
 
 ## Persistencia e limpeza
 

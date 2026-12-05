@@ -46,3 +46,21 @@ A coleta do servidor foi feita com `NODE_V8_COVERAGE` durante a integração. Os
 3. Aumentar a cobertura de testes do backend até a meta. Repetir a medição do catálogo com dados representativos e conexões aquecidas. Medir a duração dos comandos do Prisma separadamente para investigar o p95 acima de 500 ms.
 4. Homologar os fluxos críticos com os perfis participantes e administrativos. Verificar leitor de tela e estados dinâmicos nas páginas relevantes. Revisar, em cópia isolada, os conflitos históricos de inscrição registrados como QA-011 na auditoria inicial.
 5. Depois da homologação, integrar as alterações, validar o deploy no Render e publicar a versão `v1.0.0` com as notas de lançamento.
+
+## Verificações de 5 de dezembro de 2026
+
+| Verificação | Resultado | Ambiente |
+| --- | --- | --- |
+| Cobertura combinada de linhas | 86,59% (1.808 de 2.088). O Jest cobriu 1.431 linhas e os 27 testes HTTP acrescentaram 377. | PostgreSQL descartável e testes locais |
+| Catálogo público após aquecimento | 15 respostas válidas, mediana de 405,0 ms e p95 de 427,2 ms | Render |
+| Saúde após aquecimento | 15 respostas válidas, mediana de 200,5 ms e p95 de 405,3 ms | Render |
+| Restauração e migração de fotos | As 20 migrações e os registros do backup fictício foram preservados. A 21ª migração foi aplicada e a integridade referencial da foto foi verificada. | PostgreSQL descartável |
+
+A produção respondeu à consulta pública de certificados e direcionou o
+acesso anônimo a Configurações para a tela de login. O benchmark não mediu
+desempenho sob carga concorrente.
+
+O procedimento de [diagnóstico do Neon](../../prisma/qa/diagnostico-neon.sql)
+foi exercitado em leitura na cópia restaurada. Ele separa tabelas, índices e
+dados auxiliares e conta conflitos históricos. O resultado do ambiente
+fictício não representa a ocupação do projeto Neon.
